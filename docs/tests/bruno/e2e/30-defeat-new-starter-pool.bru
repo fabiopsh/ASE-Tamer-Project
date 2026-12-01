@@ -1,0 +1,25 @@
+meta {
+  name: 30 - Defeat scenario: fresh starter pool available for next run
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{playersUrl}}/api/players/me/starters
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{defeatToken}}
+}
+
+tests {
+  test("New 10-monster starter pool is ready for the next run", () => {
+    expect(res.getStatus()).to.equal(200);
+    var b = res.getBody();
+    expect(b.run_id).to.equal(bru.getVar("nextRunId"));
+    expect(b.chosen).to.equal(false);
+    expect(b.pool).to.have.lengthOf(10);
+  });
+}

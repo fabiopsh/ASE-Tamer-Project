@@ -1,0 +1,24 @@
+meta {
+  name: 19 - Defeat scenario: login
+  type: http
+  seq: 19
+}
+
+post {
+  url: {{authUrl}}/api/auth/token
+  body: formUrlEncoded
+  auth: none
+}
+
+body:form-urlencoded {
+  grant_type: password
+  username: {{defeatUser}}
+  password: e2e-defeat-pass-1
+}
+
+tests {
+  test("200 token issued", () => {
+    expect(res.getStatus()).to.equal(200);
+    bru.setVar("defeatToken", res.getBody().access_token);
+  });
+}

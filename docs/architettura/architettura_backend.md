@@ -477,15 +477,16 @@ Tutti gli obiettivi della fase P2 sono stati implementati e verificati end-to-en
 - **Hardening infrastrutturale (`INFRA-3`, `CI-3`, `CI-4`):** `pg_hba.conf` con `hostssl` obbligatorio, reti DB isolate per singolo servizio, container applicativi `read_only: true`, gate CI di regressione access-security (`TEST-5`/`CI-3`) e aggiornamenti automatici Dependabot (`.github/dependabot.yml`).
 - **Storico tamper-evident (`HI-2`, US-25):** trigger PostgreSQL append-only (`V2__append_only.sql` che blocca `UPDATE`/`DELETE`), catena di hash SHA-256 per giocatore ed endpoint di verifica `GET /api/history/verify`.
 - **Motore di battaglia e bilanciamento (`EN-4`, `EN-5`, `EN-6`):** motore v2 con tutte le 7 abilità P2 (`heal`, `reflect`, `stun`, `random_boost`, `revive`, `copy_ability`, `invert_advantage`), `EncounterSweepScheduler` per la scadenza periodica delle battaglie inattive e il retry di reward/reset in sospeso, moltiplicatore HP dei boss ricalibrato a `BOSS_HP_MULTIPLIER = 1.25`.
+- **Ownership delle transizioni di run e disaccoppiamento da `history`:** `encounters` possiede il ciclo di vita della run attiva e orchestra il reset a fine run (`monsters.archive`, `teams.reset`, `players.newRun`); `players` possiede lo stato pre-run (`current_run_id`, pool starter, `starters_chosen`) e apre la nuova run in `encounters` quando il giocatore sceglie gli starter. In `RunResetService.resume()`, il reset attende solo il completamento degli effetti sulla collezione (`reward_done && xp_done`) prima di archiviare, mentre eventuali scritture pendenti verso `history` continuano in modo asincrono nell'outbox/scheduler senza ritardare il nuovo starter pool.
 - **Storie opzionali implementate:** `PATCH /api/players/me` (US-04, `display_name` e `avatar`) e `PATCH /api/collection/{owned_id}` (US-13, `nickname`).
 - **Frontend (`FE-3`):** coordinatore di refresh automatico su 401, logout lato server, sincronizzazione multi-tab, `ErrorBoundary`, header CSP HTTP, UI per US-04/US-13 e suite Vitest.
 
-### Verifica finale (27/11/2026)
+### Verifica finale (01/12/2026)
 
-- **Backend JUnit (`mvn clean verify`):** 273/273 test verdi (`auth`: 93, `players`: 24, `monsters`: 15, `teams`: 17, `encounters`: 96, `history`: 28).
+- **Backend JUnit (`mvn clean verify`):** 276/276 test verdi (`auth`: 93, `players`: 25, `monsters`: 15, `teams`: 17, `encounters`: 98, `history`: 28).
 - **Frontend:** `tsc -b` 0 errori, `eslint .` 0 errori, Vitest 16/16 (`storage.test.ts`, `session-refresh.test.ts`, `battleText.test.ts`), `vite build` pulito, `npm audit --omit=dev` 0 vulnerabilità.
-- **Bruno API (`npm test`):** 399/399 verdi (`component`: 201, `integration`: 128, `e2e`: 36, `access:component`: 17, `access:integration`: 17), esportati in 10 file Postman v2.1 in `docs/tests/json/`.
+- **Bruno API (`npm test`):** 416/416 verdi (`component`: 203, `integration`: 126, `e2e`: 53 con vittoria, XP su tutti gli starter e sconfitta controllata con reset completo, `access:component`: 17, `access:integration`: 17), esportati in 10 file Postman v2.1 in `docs/tests/json/`.
 - **Sicurezza e audit:** `scripts/check-audit-log.sh` 18/18 verdi (`user == player_id` verificato); `scripts/security-check.sh` 47/47 verdi, 0 falliti.
-- **Performance (Locust P2):** 3.334 richieste aggregate in [`docs/locust/results/run_stats.csv`](../locust/results/run_stats.csv) (30 utenti, 60 s, gateway HTTPS con `auth_request` attivo), **0 errori (0,00%)**, 56,09 req/s, mediana 20 ms, media 87 ms, p95 230 ms, p99 2300 ms.
+- **Performance (Locust P2):** 3.719 richieste aggregate in [`docs/locust/results/run_stats.csv`](../locust/results/run_stats.csv) (3.723 totali incluso flush finale; 30 utenti, 60 s, gateway HTTPS con `auth_request` attivo e refresh proattivo senza mascherare eventuali 401), **0 errori (0,00%)**, 62,61 req/s, mediana 16 ms, media 69 ms, p95 170 ms, p99 1800 ms.
 - **Playtest browser E2E:** run completa dalla registrazione fino al boss finale dello Stage 8 (`Omnivoid`, Lv 26, turno 23), 30 battaglie verificate con la catena `HI-2`, modifica profilo (US-04), nickname mostri (US-13), logout e ripresa sessione al re-login.
 

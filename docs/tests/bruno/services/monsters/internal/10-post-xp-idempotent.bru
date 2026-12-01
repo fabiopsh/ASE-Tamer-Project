@@ -15,9 +15,21 @@ auth:bearer {
 }
 
 body:json {
-  {"encounter_id":"{{xpEncounterId}}","owned_ids":["{{owned1}}","{{owned2}}"],"xp":100}
+  {"encounter_id":"{{xpEncounterId}}","owned_ids":["{{owned1}}","{{owned2}}"],"xp":15}
 }
 
 tests {
-  test("Repeat does not level twice", () => {expect(res.getStatus()).to.equal(200); expect(res.getBody()[0].level_before).to.equal(res.getBody()[0].level_after);});
+  test("Repeat keeps stored level and XP identical for every affected monster", () => {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    const expected = JSON.parse(bru.getVar("xpSnapshot"));
+    expect(body).to.have.lengthOf(2);
+    body.forEach((entry) => {
+      const prev = expected[entry.owned_id];
+      expect(prev).to.not.equal(undefined);
+      expect(entry.level_before).to.equal(prev.level);
+      expect(entry.level_after).to.equal(prev.level);
+      expect(entry.xp).to.equal(prev.xp);
+    });
+  });
 }

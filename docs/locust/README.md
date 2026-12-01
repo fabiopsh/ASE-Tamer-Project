@@ -20,8 +20,10 @@ Without `--headless`, the web UI is on <http://localhost:8089>.
 
 ## What a user does
 
-`on_start`: register a unique account, log in with `grant_type=password` (storing both access and
-refresh tokens, refreshing automatically on `401`), choose three starters, and save a team.
+`on_start`: register a unique account, log in with `grant_type=password` (storing access token,
+refresh token and expiry; proactively refreshing 30 s before the 300 s TTL elapses, while recording
+any unexpected `401` honestly as a failure before refreshing and retrying the original request once),
+choose three starters, and save a team.
 Then, with 1–3 s between tasks:
 
 | Task | Weight | Requests |
@@ -35,13 +37,15 @@ Then, with 1–3 s between tasks:
 
 After a defeat the run is reset, so the user chooses new starters and a new team.
 
-## Results — 27/11/2026 (P2 final stack)
+## Results — 01/12/2026 (P2 final stack)
 
 30 virtual users, spawn rate 5/s, 60 s against the gateway HTTPS (`https://localhost:8443`) with
 all P2 controls active (`INFRA-9` Nginx `auth_request` via `GET /internal/auth/authorize`, `INFRA-10`
 shared access policy, `AUTH-7` 300 s tokens + refresh rotation, `AUTH-8` AES-256-GCM username
 encryption + HMAC blind index, `HI-2` append-only SHA-256 hash chain + `/api/history/verify`,
-`EN-4` engine v2 abilities, `pg_hba.conf` `hostssl`, per-service DB networks and `read_only: true`).
+`EN-4` engine v2 abilities, decoupled run reset, `pg_hba.conf` `hostssl`, per-service DB networks
+and `read_only: true`), using the updated `locustfile.py` (proactive refresh 30 s before expiry and
+honest failure accounting on any unexpected `401`).
 
 Raw data: [`results/run_stats.csv`](results/run_stats.csv),
 [`results/run_failures.csv`](results/run_failures.csv),
@@ -50,54 +54,54 @@ Raw data: [`results/run_stats.csv`](results/run_stats.csv),
 
 | Request | Count | Fail | Avg ms | p50 ms | p95 ms | p99 ms | Max ms |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `POST /api/auth/register` | 30 | 0 | 2244 | 2300 | 3800 | 4200 | 4168 |
-| `POST /api/auth/token [password]` | 30 | 0 | 2198 | 2300 | 3600 | 3800 | 3798 |
-| `GET /api/players/me/starters` | 32 | 0 | 103 | 77 | 310 | 370 | 374 |
-| `POST /api/players/me/starters [choose]` | 32 | 0 | 229 | 230 | 370 | 400 | 403 |
-| `POST /api/teams [create]` | 32 | 0 | 214 | 200 | 380 | 390 | 394 |
-| `PUT /api/teams/[id] [update]` | 11 | 0 | 109 | 72 | 260 | 260 | 263 |
-| `POST /api/teams/validate` | 55 | 0 | 83 | 70 | 200 | 430 | 432 |
-| `POST /api/battles [start]` | 91 | 0 | 134 | 91 | 480 | 920 | 917 |
-| `POST /api/battles/current/actions` | 1383 | 0 | 41 | 17 | 150 | 420 | 932 |
-| `GET /api/monsters` | 236 | 0 | 47 | 25 | 190 | 300 | 400 |
-| `GET /api/monsters/[id]` | 236 | 0 | 37 | 19 | 140 | 240 | 322 |
-| `GET /images/monsters/[file]` | 236 | 0 | 18 | 10 | 64 | 120 | 200 |
-| `GET /api/elements` | 72 | 0 | 35 | 17 | 130 | 200 | 201 |
-| `GET /api/abilities` | 74 | 0 | 27 | 14 | 120 | 200 | 199 |
-| `GET /api/collection` | 141 | 0 | 50 | 27 | 150 | 350 | 374 |
-| `GET /api/collection/[owned_id]` | 137 | 0 | 36 | 20 | 110 | 170 | 350 |
-| `GET /api/encounters` | 192 | 0 | 48 | 25 | 180 | 360 | 431 |
-| `GET /api/runs/current` | 101 | 0 | 44 | 20 | 140 | 410 | 455 |
-| `GET /api/history` | 104 | 0 | 63 | 39 | 250 | 320 | 346 |
-| `GET /api/history/[encounter_id]` | 79 | 0 | 36 | 20 | 120 | 360 | 364 |
-| `GET /api/history/verify` | 30 | 0 | 55 | 27 | 180 | 530 | 532 |
-| **Aggregated** | **3334** | **0 (0.00%)** | **87** | **20** | **230** | **2300** | **4168** |
+| `POST /api/auth/register` | 30 | 0 | 1921 | 2000 | 3100 | 3200 | 3164 |
+| `POST /api/auth/token [password]` | 30 | 0 | 1990 | 2000 | 3100 | 3100 | 3135 |
+| `GET /api/players/me/starters` | 38 | 0 | 133 | 94 | 420 | 540 | 535 |
+| `POST /api/players/me/starters [choose]` | 38 | 0 | 244 | 200 | 650 | 1000 | 1040 |
+| `POST /api/teams [create]` | 38 | 0 | 199 | 140 | 820 | 850 | 853 |
+| `PUT /api/teams/[id] [update]` | 9 | 0 | 72 | 55 | 190 | 190 | 187 |
+| `POST /api/teams/validate` | 48 | 0 | 50 | 29 | 180 | 250 | 251 |
+| `POST /api/battles [start]` | 103 | 0 | 88 | 52 | 260 | 450 | 491 |
+| `POST /api/battles/current/actions` | 1684 | 0 | 31 | 15 | 97 | 260 | 1736 |
+| `GET /api/monsters` | 240 | 0 | 36 | 16 | 150 | 310 | 590 |
+| `GET /api/monsters/[id]` | 240 | 0 | 28 | 14 | 100 | 240 | 310 |
+| `GET /images/monsters/[file]` | 240 | 0 | 14 | 8 | 59 | 120 | 139 |
+| `GET /api/elements` | 79 | 0 | 28 | 15 | 110 | 240 | 237 |
+| `GET /api/abilities` | 82 | 0 | 30 | 14 | 110 | 180 | 175 |
+| `GET /api/collection` | 163 | 0 | 44 | 20 | 130 | 650 | 703 |
+| `GET /api/collection/[owned_id]` | 147 | 0 | 34 | 15 | 140 | 300 | 508 |
+| `GET /api/encounters` | 213 | 0 | 35 | 18 | 120 | 150 | 166 |
+| `GET /api/runs/current` | 110 | 0 | 32 | 16 | 110 | 170 | 255 |
+| `GET /api/history` | 95 | 0 | 34 | 22 | 130 | 230 | 228 |
+| `GET /api/history/[encounter_id]` | 72 | 0 | 20 | 16 | 37 | 91 | 91 |
+| `GET /api/history/verify` | 20 | 0 | 24 | 18 | 82 | 82 | 82 |
+| **Aggregated** | **3719** | **0 (0.00%)** | **69** | **16** | **170** | **1800** | **3164** |
 
-- **Reliability:** **0 failures (0.00%)** and **0 exceptions** across 3,334 aggregated requests in
-  `run_stats.csv` (3,354 total including shutdown flush; throughput **56.09 req/s** in CSV / 55.98 req/s
-  overall, 23.27 battle rounds/s).
+- **Reliability:** **0 failures (0.00%)** and **0 exceptions** across 3,719 aggregated requests in
+  `run_stats.csv` (3,723 total including shutdown flush; throughput **62.61 req/s** in CSV / 62.35 req/s
+  overall, 28.35 battle rounds/s).
 - **Security overhead is negligible:** adding Nginx `auth_request` (`INFRA-9`) on every protected
   endpoint, AES-256-GCM + HMAC blind indexing (`AUTH-8`), and SHA-256 hash-chain verification
-  (`GET /api/history/verify`, p50 27 ms, p95 180 ms) kept median latency at **20 ms** and p95 at **230 ms**.
+  (`GET /api/history/verify`, p50 18 ms, p95 82 ms) kept median latency at **16 ms** and p95 at **170 ms**.
 
 ### P1 vs P2 comparison
 
-| Metric | P1 (09/11/2026) | P2 (27/11/2026) | Change |
+| Metric | P1 (09/11/2026) | P2 (01/12/2026) | Change |
 |---|---:|---:|---|
 | Failure rate | 23 `503` (0.20%) | **0 (0.00%)** | Zero failures |
-| Overall median (p50) | 61 ms | **20 ms** | 3.1× faster |
-| Overall p95 / p99 | 1100 / 4100 ms | **230 / 2300 ms** | 4.8× lower p95 |
-| `GET /api/collection` p95 | 1200 ms | **150 ms** | 8.0× faster |
-| `POST /api/battles [start]` p95 | 4800 ms | **480 ms** | 10.0× faster |
-| `POST /api/teams/validate` p95 | 2800 ms | **200 ms** | 14.0× faster |
-| `POST /api/battles/current/actions` p50 / p95 | 43 / 850 ms | **17 / 150 ms** | 2.5× / 5.7× faster |
+| Overall median (p50) | 61 ms | **16 ms** | 3.8× faster |
+| Overall p95 / p99 | 1100 / 4100 ms | **170 / 1800 ms** | 6.5× lower p95 |
+| `GET /api/collection` p95 | 1200 ms | **130 ms** | 9.2× faster |
+| `POST /api/battles [start]` p95 | 4800 ms | **260 ms** | 18.5× faster |
+| `POST /api/teams/validate` p95 | 2800 ms | **180 ms** | 15.6× faster |
+| `POST /api/battles/current/actions` p50 / p95 | 43 / 850 ms | **15 / 97 ms** | 2.9× / 8.8× faster |
 
 ---
 
 ## Baseline — 09/11/2026 (P1 prototype)
 
 Machine: MacBook, Docker Desktop with 8 CPUs and 3.8 GB of memory for 13 containers.
-50 users, spawn rate 5/s, 3 minutes. *(Historical baseline recorded prior to P2; `results/*.csv` now holds the 27/11/2026 P2 run above.)*
+50 users, spawn rate 5/s, 3 minutes. *(Historical baseline recorded prior to P2; `results/*.csv` now holds the 01/12/2026 P2 run above.)*
 
 | Request | Count | Fail | p50 ms | p95 ms | p99 ms |
 |---|---:|---:|---:|---:|---:|

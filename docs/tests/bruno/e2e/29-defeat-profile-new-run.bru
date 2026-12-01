@@ -1,0 +1,25 @@
+meta {
+  name: 29 - Defeat scenario: profile rotated to new run awaiting starters
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{playersUrl}}/api/players/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{defeatToken}}
+}
+
+tests {
+  test("Player profile rotated to a new run_id with starters_chosen=false", () => {
+    expect(res.getStatus()).to.equal(200);
+    var b = res.getBody();
+    expect(b.current_run_id).to.not.equal(bru.getVar("defeatRunId"));
+    expect(b.starters_chosen).to.equal(false);
+    bru.setVar("nextRunId", b.current_run_id);
+  });
+}

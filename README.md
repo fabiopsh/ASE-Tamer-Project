@@ -42,7 +42,7 @@ docker compose -f docker-compose.frontend.yml up -d --build       # frontend (ht
 
 The first build takes a few minutes; later starts take about 30 seconds.
 
-### 3. Frontend local development (outside Docker)
+### 3. Frontend local development (outside Docker) and custom CORS
 
 ```bash
 cd frontend
@@ -55,6 +55,31 @@ For headless browsers or dev setups without OS trust for `tamer-ca.crt`, you can
 ```bash
 scripts/export-ca.sh
 cd frontend && NODE_EXTRA_CA_CERTS=../tamer-ca.crt VITE_GATEWAY_URL="" VITE_PROXY_TARGET=https://localhost:8443 npm run dev
+```
+
+#### Non-default CORS configuration
+
+The Nginx gateway only echoes `Access-Control-Allow-Origin` when the incoming `Origin` header matches the anchored PCRE regex `CORS_ALLOWED_ORIGINS` (never `*`). Default (set in [`gateway/Dockerfile`](gateway/Dockerfile)):
+
+```text
+CORS_ALLOWED_ORIGINS=^http://localhost:(8080|5173|4173)$
+```
+
+For allowed origins, the gateway answers `OPTIONS` preflights with `204` and emits `Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS`, `Access-Control-Allow-Headers: Authorization, Content-Type, X-Request-Id`, `Access-Control-Expose-Headers: X-Request-Id`, `Access-Control-Max-Age: 600`, and `Vary: Origin`. Upstream CORS headers are always stripped.
+
+To allow a custom origin (e.g. `http://localhost:8081` or `http://127.0.0.1:8080`), override `CORS_ALLOWED_ORIGINS` on `gateway` (note that in a Compose YAML file `$` must be escaped as `$$`, whereas in a shell export it stays a single `$`):
+
+```yaml
+# docker-compose.cors.yml
+services:
+  gateway:
+    environment:
+      CORS_ALLOWED_ORIGINS: "^http://(localhost|127\\.0\\.0\\.1):(8080|8081|5173|4173)$$"
+```
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.cors.yml up -d --wait
+FRONTEND_PORT=8081 VITE_GATEWAY_URL=https://localhost:8443 docker compose -f docker-compose.frontend.yml up -d --build
 ```
 
 ### 4. Stop, reset, and database backups
@@ -109,7 +134,7 @@ The catalogue has 100 monsters across 7 elements and 3 rarities, with 28 distinc
 - **Server-side deterministic battle engine v2**: client sends only actions; all 28 abilities resolve server-side using `SplittableRandom`; end-of-battle rewards, XP and history go through idempotent service-to-service calls with a transactional outbox and a 1-minute `EncounterSweepScheduler`.
 - **Tamper-evident battle history (US-25)**: PostgreSQL append-only trigger (`BEFORE UPDATE OR DELETE`) plus per-player SHA-256 hash chain verifiable at any time via `GET /api/history/verify` and in the UI.
 - **Security by default**: HTTPS/TLS 1.2+ on every hop including Postgres (`pg_hba.conf` `hostssl`), local CA and secrets generated at first start, 300 s RS256 access tokens with rotating opaque refresh tokens + reuse family revocation + server logout, AES-256-GCM encrypted usernames with HMAC blind index, login backoff, rate limiting on auth and `/api/*`, JSON audit logs at gateway (with verified subject) and `auth`, `read_only: true` non-root containers with `cap_drop: ALL` and resource limits.
-- **Quality & CI**: 273 backend JUnit/`@QuarkusTest` tests, 16 frontend Vitest tests, 399 Bruno API tests (component, integration, e2e, access security), Locust performance tests, `scripts/security-check.sh`, `scripts/check-audit-log.sh`, Semgrep SAST, Trivy (fs, image, config), and Dependabot.
+- **Quality & CI**: 276 backend JUnit/`@QuarkusTest` tests, 16 frontend Vitest tests, 416 Bruno API tests (component, integration, e2e, access security), Locust performance tests, `scripts/security-check.sh`, `scripts/check-audit-log.sh`, Semgrep SAST, Trivy (fs, image, config), and Dependabot.
 
 ## Architecture
 
@@ -137,7 +162,7 @@ Both **Phase 1 (prototype)** and **Phase 2 (final delivery, 15/12/2026)** are co
 - **Auth & Access Security (US-01, US-02, US-05):** 300 s RS256 access tokens, rotating opaque refresh tokens (7-day absolute family lifetime, reuse detection revoking whole family), server-side `POST /api/auth/logout`, AES-256-GCM encrypted usernames + HMAC blind index, 5-attempt/15-min login backoff, common-password denylist, canonical `backend/security/access-policy.json` (52 rules) enforced at both gateway (`auth_request`) and services, per-IP rate limits on auth and `/api/*`, JSON audit logs with verified `player_id`.
 - **Core Game & Optional Stories (US-03, US-04, US-06, US-07, US-09..US-24, US-28):** Profile editing (`PATCH /api/players/me`), 10-starter pool and choice, 100-monster catalogue & sprites, personal collection with XP/leveling and nicknames (`PATCH /api/collection/{owned_id}`), validated teams, 8-stage roguelike runs, battle engine v2 with all 28 abilities, scheduled sweep (`EncounterSweepScheduler`), full web UI with auto-refresh and server logout.
 - **Tamper-Evident History (US-25):** PostgreSQL `BEFORE UPDATE OR DELETE` append-only trigger, per-player SHA-256 hash chain, `GET /api/history/verify` API and UI verification badge.
-- **Verification & Delivery:** 273 backend JUnit tests, 16 frontend Vitest tests, 399 Bruno API tests (including `access/` security matrix), Locust P2 benchmark (3,354 reqs, 0.00% failures), `check-audit-log.sh` (18/18), `security-check.sh` (47/47), CI (Semgrep, Trivy, Dependabot), full browser playthrough through Stage 8 Boss *Omnivoid*, and final PDF report in [`docs/report/`](docs/report/Monster_Tamers_Final_Report.pdf).
+- **Verification & Delivery:** 276 backend JUnit tests, 16 frontend Vitest tests, 416 Bruno API tests (including `access/` security matrix and controlled victory/defeat E2E scenarios), Locust P2 benchmark (3,719 CSV / 3,723 total reqs, 0.00% failures), `check-audit-log.sh` (18/18), `security-check.sh` (47/47), CI (Semgrep, Trivy, Dependabot), full browser playthrough through Stage 8 Boss *Omnivoid*, and final PDF report in [`docs/report/`](docs/report/Monster_Tamers_Final_Report.pdf).
 
 **Known limitation.** Active battles live in memory in `encounters` (decision R19): if `encounters` restarts, in-progress battles are safely closed as `interrupted` without reward and without losing the run. `encounters` is designed as a single instance.
 
@@ -178,7 +203,7 @@ docker-compose.frontend.yml    Separate frontend container stack on 127.0.0.1:80
 
 ## Testing instructions
 
-### 1. Backend unit and service tests (273 tests)
+### 1. Backend unit and service tests (276 tests)
 
 Requires Java 21, Maven 3.9+, and Docker (Quarkus Dev Services starts a throw-away PostgreSQL):
 
@@ -195,7 +220,7 @@ npm ci
 npm run typecheck && npm run lint && npm test && npm run build
 ```
 
-### 3. API tests with Bruno (399 tests)
+### 3. API tests with Bruno (416 tests)
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.test.yml up -d --build --wait

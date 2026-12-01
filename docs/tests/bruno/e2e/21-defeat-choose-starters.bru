@@ -1,0 +1,26 @@
+meta {
+  name: 21 - Defeat scenario: choose 3 starters
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{playersUrl}}/api/players/me/starters
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{defeatToken}}
+}
+
+body:json {
+  {"monster_ids":[{{defeatS1}},{{defeatS2}},{{defeatS3}}]}
+}
+
+tests {
+  test("201 starters chosen", () => {
+    expect(res.getStatus()).to.equal(201);
+    bru.setVar("defeatOwned1", res.getBody().starters[0].owned_id);
+  });
+}

@@ -309,6 +309,63 @@ class BattleApiTest extends ApiTestBase {
         verify(players).newRun(PLAYER_ID, new NewRunRequest(runId));
     }
 
+    @Test
+    void historyDownDoesNotBlockRunResetAndDeliversLater() {
+        weakTeam();
+        deadlyWild();
+        doThrow(new ProcessingException("history down")).when(history).store(any());
+
+        String encounterId = start(11).statusCode(201).extract().path("encounter_id");
+        attack().statusCode(200)
+                .body("result.outcome", equalTo("defeat"))
+                .body("result.run.status", equalTo("lost"));
+
+        // Run reset finishes immediately (next starter pool unlocked) even while history delivery stays pending
+        Run r = run();
+        assertEquals(Run.LOST, r.status);
+        assertTrue(r.resetDone);
+        assertFalse(r.resetPending);
+        verify(monsters).archive(PLAYER_ID, new RunIdRequest(runId));
+        verify(teams).reset(PLAYER_ID, new RunIdRequest(runId));
+        verify(players).newRun(PLAYER_ID, new NewRunRequest(runId));
+        assertTrue(completion(encounterId).pending());
+        assertFalse(completion(encounterId).historyDone);
+
+        // Once history recovers, subsequent recovery flushes the pending battle record
+        doReturn(com.fasterxml.jackson.databind.node.JsonNodeFactory.instance.objectNode()
+                .put("encounter_id", encounterId))
+                .when(history).store(any());
+        given().get("/api/runs").then().statusCode(200);
+        assertFalse(completion(encounterId).pending());
+        assertTrue(completion(encounterId).historyDone);
+    }
+
+    @Test
+    void interruptedResetMidSagaResumesIdempotentlyWhenPlayersRecovers() {
+        weakTeam();
+        deadlyWild();
+        doThrow(new ProcessingException("players down")).when(players).newRun(any(), any());
+
+        start(11).statusCode(201);
+        attack().statusCode(200)
+                .body("result.outcome", equalTo("defeat"))
+                .body("result.run.status", equalTo("lost"));
+
+        // archive and teams.reset ran, but players.newRun failed -> reset stays pending
+        verify(monsters, atLeast(1)).archive(PLAYER_ID, new RunIdRequest(runId));
+        verify(teams, atLeast(1)).reset(PLAYER_ID, new RunIdRequest(runId));
+        assertTrue(run().resetPending);
+        assertFalse(run().resetDone);
+
+        // Players recovers: resume replays idempotent archive/reset and completes players.newRun
+        doReturn(new it.unipi.ase.tamer.encounters.client.NewRunResponse(UUID.randomUUID()))
+                .when(players).newRun(any(), any());
+        given().get("/api/runs/current").then().statusCode(404);
+        assertTrue(run().resetDone);
+        assertFalse(run().resetPending);
+        verify(players, atLeast(2)).newRun(PLAYER_ID, new NewRunRequest(runId));
+    }
+
     // ---- recovery --------------------------------------------------------------------------------------------
 
     @Test

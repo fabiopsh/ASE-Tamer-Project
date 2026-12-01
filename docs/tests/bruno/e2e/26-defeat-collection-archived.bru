@@ -1,0 +1,24 @@
+meta {
+  name: 26 - Defeat scenario: previous run collection is archived
+  type: http
+  seq: 26
+}
+
+get {
+  url: {{monstersUrl}}/api/collection?run_id={{defeatRunId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{defeatToken}}
+}
+
+tests {
+  test("All monsters of the lost run are preserved with status=archived", () => {
+    expect(res.getStatus()).to.equal(200);
+    var items = res.getBody().items;
+    expect(items.length).to.be.at.least(3);
+    expect(items.every(i => i.status === "archived")).to.equal(true);
+  });
+}

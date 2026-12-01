@@ -15,7 +15,7 @@ auth:bearer {
 }
 
 body:json {
-  {"encounter_id":"{{xpEncounterId}}","owned_ids":["{{owned1}}","{{owned2}}"],"xp":100}
+  {"encounter_id":"{{xpEncounterId}}","owned_ids":["{{owned1}}","{{owned2}}"],"xp":15}
 }
 
 script:pre-request {
@@ -23,5 +23,16 @@ script:pre-request {
 }
 
 tests {
-  test("Grants XP exactly once", () => {expect(res.getStatus()).to.equal(200); expect(res.getBody()).to.have.lengthOf(2); expect(res.getBody()[0].level_after).to.be.above(1);});
+  test("Grants XP to every affected monster and records exact level/XP", () => {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body).to.have.lengthOf(2);
+    const snapshot = {};
+    body.forEach((entry) => {
+      expect(entry.xp > 0 || entry.level_after > 1).to.equal(true);
+      snapshot[entry.owned_id] = { level: entry.level_after, xp: entry.xp };
+    });
+    expect(snapshot).to.have.all.keys(bru.getVar("owned1"), bru.getVar("owned2"));
+    bru.setVar("xpSnapshot", JSON.stringify(snapshot));
+  });
 }

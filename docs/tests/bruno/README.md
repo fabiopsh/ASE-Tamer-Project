@@ -25,14 +25,14 @@ npm run export                      # re-export ../json/ (10 Postman v2.1 files)
 
 The runs need a fresh-enough stack, not an empty one: every folder registers its own random users.
 
-| Run | Environment | Folders | Verified (27/11/2026) |
+| Run | Environment | Folders | Verified (01/12/2026) |
 |---|---|---|---:|
-| component | `component` (`authUrl=https://localhost:9001`, …) | `services/**` | **201 / 201** |
-| integration | `integration` (every `*Url=https://localhost:8443`) | `services/<svc>/00-setup` + `services/<svc>/public` | **128 / 128** |
-| e2e | `integration` | `e2e/` | **36 / 36** |
+| component | `component` (`authUrl=https://localhost:9001`, …) | `services/**` | **203 / 203** |
+| integration | `integration` (every `*Url=https://localhost:8443`) | `services/<svc>/00-setup` + `services/<svc>/public` | **126 / 126** |
+| e2e | `integration` | `e2e/` | **53 / 53** |
 | access:component | `component` | `access/` | **17 / 17** |
 | access:integration | `integration` | `access/` | **17 / 17** |
-| **Total (`npm test`)** | — | all suites | **399 / 399** |
+| **Total (`npm test`)** | — | all suites | **416 / 416** |
 
 `internal/` folders run only in the component run: the gateway answers 404 for `/internal/*`
 (checked in `e2e/15-internal-not-exposed.bru`).
@@ -48,7 +48,7 @@ services/<svc>/
   internal/
     00-setup/          a separate fresh player + service token (tests client)
     *.bru              /internal/* requests (valid + invalid)
-e2e/                   01-register … 14-collection-after-battle, then the negative block (15…17)
+e2e/                   01..14 controlled victory + XP/reward, 15..17 negative checks, 18..30 controlled defeat + archive/reset/new-run pool
 access/                01-setup-register … 17-refresh-after-logout-400 (TEST-5 access-security & AUTH-7 suite)
 ```
 
@@ -88,7 +88,7 @@ POST {{authUrl}}/internal/auth/token   grant_type=client_credentials&client_id=t
 in teams, a team (`foreignTeamId`). Used to check that foreign resources return 404 (P-11).
 
 **Loops** use `bru.setNextRequest("<request name>")` with a guard: the history setup flees until
-the battle ends (< 50 rounds), e2e attacks until it ends (< 100 rounds), teams fills up to five teams.
+the battle ends (< 50 rounds), e2e runs both a controlled **victory** scenario (3-starter team: verifies reward capture and persisted XP on all 3 starters) and a controlled **defeat** scenario (1-monster team `e2e/18..30`: verifies active collection emptied, prior run collection `archived`, teams reset, run `lost` with `reset_pending=false`, new `current_run_id` and fresh 10-starter pool), and teams fills up to five teams.
 
 ## Writing requests
 
@@ -125,7 +125,7 @@ the battle ends (< 50 rounds), e2e attacks until it ends (< 100 rounds), teams f
 | monsters | `GET /internal/monsters/{id}/stats` | internal 03 | internal 04 level 51 |
 | monsters | `POST /internal/collections/{pid}/starters` | internal 05, 06 retried | internal 15 two ids |
 | monsters | `POST /internal/collections/{pid}/monsters` | internal 07, 08 retried (one instance) | internal 16 bad source |
-| monsters | `POST /internal/collections/{pid}/xp` | internal 09, 10 retried | internal 17 negative xp |
+| monsters | `POST /internal/collections/{pid}/xp` | internal 09, 10 retried + 10b stored XP check on all monsters | internal 17 negative xp |
 | monsters | `GET /internal/collections/{pid}/instances` | internal 11 | internal 12 player token |
 | monsters | `POST /internal/collections/{pid}/archive` | internal 13, 14 retried | internal 18 player token |
 | teams | `GET /api/teams` | 01 | 02 no token, `access/06` bad signature |

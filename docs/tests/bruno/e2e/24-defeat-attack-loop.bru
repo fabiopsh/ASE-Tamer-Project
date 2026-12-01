@@ -1,0 +1,49 @@
+meta {
+  name: 24 - Defeat scenario: attack until defeat occurs
+  type: http
+  seq: 24
+}
+
+post {
+  url: {{encountersUrl}}/api/battles/current/actions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{defeatToken}}
+}
+
+body:json {
+  {"type":"attack"}
+}
+
+tests {
+  test("Controlled defeat reached and run marked lost", () => {
+    expect(res.getStatus()).to.equal(200);
+    var b = res.getBody();
+    var rounds = bru.getVar("defeatRounds") + 1;
+    bru.setVar("defeatRounds", rounds);
+    if (b.status !== "finished") {
+      expect(rounds).to.be.below(100);
+      bru.setNextRequest("24 - Defeat scenario: attack until defeat occurs");
+      return;
+    }
+    if (b.result.outcome === "victory") {
+      // Rare lucky solo win: escalate to Stage 1 Boss (Lv 4 Rare) once unlocked and retry until defeat
+      var attempts = bru.getVar("defeatAttempts") + 1;
+      bru.setVar("defeatAttempts", attempts);
+      expect(attempts).to.be.below(5);
+      if (b.result.run.boss_available) {
+        bru.setVar("defeatTemplateId", 14);
+      }
+      bru.setNextRequest("23 - Defeat scenario: start battle with 1-monster team");
+      return;
+    }
+    expect(b.result.outcome).to.equal("defeat");
+    expect(b.team.every(m => m.knocked_out)).to.equal(true);
+    expect(b.result.reward).to.equal(null);
+    expect(b.result.xp_gained).to.equal(0);
+    expect(b.result.run.status).to.equal("lost");
+  });
+}

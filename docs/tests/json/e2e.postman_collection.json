@@ -641,22 +641,25 @@
               "  bru.setVar(\"rounds\", rounds);",
               "  expect(b.encounter_id).to.equal(bru.getVar(\"encounterId\"));",
               "  expect(b.turn).to.equal(rounds);",
-              "  // HP never increases (no healing abilities in P1) and stays in range",
-              "  expect(b.wild.hp).to.be.at.most(bru.getVar(\"wildHp\"));",
+              "  // Wild HP can only increase on a round with a wild heal/revive ability event (EN-4)",
+              "  var wildHealed = (b.last_round.events || []).some(",
+              "    (e) => e.type === \"ability\" && e.side === \"wild\" && (e.effect === \"heal\" || e.effect === \"revive\")",
+              "  );",
+              "  if (!wildHealed) {",
+              "    expect(b.wild.hp).to.be.at.most(bru.getVar(\"wildHp\"));",
+              "  }",
               "  expect(b.wild.hp).to.be.within(0, b.wild.max_hp);",
               "  b.team.forEach(m => expect(m.hp).to.be.within(0, m.max_hp));",
               "  bru.setVar(\"wildHp\", b.wild.hp);",
               "  if (b.status === \"finished\") {",
-              "    expect([\"victory\", \"defeat\"]).to.include(b.result.outcome);",
+              "    // 3-starter team vs Stage 1 wild encounter: controlled victory scenario",
+              "    expect(b.result.outcome).to.equal(\"victory\");",
+              "    expect(b.wild.hp).to.equal(0);",
+              "    expect(b.result.reward.monster_id).to.equal(bru.getVar(\"wildMonsterId\"));",
+              "    expect(b.result.xp_gained).to.be.above(0);",
               "    bru.setVar(\"outcome\", b.result.outcome);",
-              "    bru.setVar(\"rewardMonsterId\", b.result.reward ? b.result.reward.monster_id : null);",
-              "    if (b.result.outcome === \"victory\") {",
-              "      expect(b.wild.hp).to.equal(0);",
-              "      expect(b.result.reward.monster_id).to.equal(bru.getVar(\"wildMonsterId\"));",
-              "    } else {",
-              "      expect(b.team.every(m => m.knocked_out)).to.equal(true);",
-              "      expect(b.result.reward).to.equal(null);",
-              "    }",
+              "    bru.setVar(\"rewardMonsterId\", b.result.reward.monster_id);",
+              "    bru.setVar(\"victoryXpGained\", b.result.xp_gained);",
               "  } else {",
               "    expect(b.result).to.equal(null);",
               "    expect(rounds).to.be.below(100);",
@@ -779,7 +782,7 @@
       ]
     },
     {
-      "name": "GET /api/collection?run_id={{runId}} - reward only on victory",
+      "name": "GET /api/collection?run_id={{runId}} - verify victory reward and team XP",
       "request": {
         "method": "GET",
         "header": [],
@@ -817,15 +820,18 @@
             "requests": {},
             "exec": [
               "// Tests",
-              "test(\"Four monsters after a victory, three after a defeat\", () => {",
+              "test(\"Victory grants wild monster and persists XP on all 3 team starters\", () => {",
               "  expect(res.getStatus()).to.equal(200);",
               "  var items = res.getBody().items;",
-              "  if (bru.getVar(\"outcome\") === \"victory\") {",
-              "    expect(items).to.have.lengthOf(4);",
-              "    expect(items.some(i => i.monster_id === bru.getVar(\"rewardMonsterId\") && i.source === \"encounter\")).to.equal(true);",
-              "  } else {",
-              "    expect(items).to.have.lengthOf(3);",
-              "  }",
+              "  expect(items).to.have.lengthOf(4);",
+              "  expect(items.every(i => i.status === \"active\")).to.equal(true);",
+              "  var reward = items.find(i => i.monster_id === bru.getVar(\"rewardMonsterId\") && i.source === \"encounter\");",
+              "  expect(reward).to.not.equal(undefined);",
+              "  var starters = items.filter(i => i.source === \"starter\");",
+              "  expect(starters).to.have.lengthOf(3);",
+              "  starters.forEach((s) => {",
+              "    expect(s.xp > 0 || s.level > 1).to.equal(true);",
+              "  });",
               "});"
             ]
           }
@@ -980,6 +986,753 @@
           }
         }
       ]
+    },
+    {
+      "name": "18 - Defeat scenario: register second player",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        },
+        "description": "",
+        "url": {
+          "raw": "{{authUrl}}/api/auth/register",
+          "protocol": "",
+          "host": [
+            "{{authUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "register"
+          ],
+          "query": [],
+          "variable": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"username\":\"{{defeatUser}}\",\"password\":\"e2e-defeat-pass-1\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "bru.setVar(\"defeatUser\", \"e2e_def_\" + Math.random().toString(16).slice(2, 10));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "// Tests",
+              "test(\"201 registered\", () => {",
+              "  expect(res.getStatus()).to.equal(201);",
+              "  bru.setVar(\"defeatPlayerId\", res.getBody().player_id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19 - Defeat scenario: login",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "auth": {
+          "type": "noauth"
+        },
+        "description": "",
+        "url": {
+          "raw": "{{authUrl}}/api/auth/token",
+          "protocol": "",
+          "host": [
+            "{{authUrl}}"
+          ],
+          "path": [
+            "api",
+            "auth",
+            "token"
+          ],
+          "query": [],
+          "variable": []
+        },
+        "body": {
+          "mode": "urlencoded",
+          "urlencoded": [
+            {
+              "key": "grant_type",
+              "value": "password",
+              "disabled": false,
+              "type": "default",
+              "description": ""
+            },
+            {
+              "key": "username",
+              "value": "{{defeatUser}}",
+              "disabled": false,
+              "type": "default",
+              "description": ""
+            },
+            {
+              "key": "password",
+              "value": "e2e-defeat-pass-1",
+              "disabled": false,
+              "type": "default",
+              "description": ""
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "// Tests",
+              "test(\"200 token issued\", () => {",
+              "  expect(res.getStatus()).to.equal(200);",
+              "  bru.setVar(\"defeatToken\", res.getBody().access_token);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20 - Defeat scenario: starter pool",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{defeatToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "{{playersUrl}}/api/players/me/starters",
+          "protocol": "",
+          "host": [
+            "{{playersUrl}}"
+          ],
+          "path": [
+            "api",
+            "players",
+            "me",
+            "starters"
+          ],
+          "query": [],
+          "variable": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "// Tests",
+              "test(\"200 starter pool\", () => {",
+              "  expect(res.getStatus()).to.equal(200);",
+              "  var b = res.getBody();",
+              "  expect(b.pool).to.have.lengthOf(10);",
+              "  bru.setVar(\"defeatRunId\", b.run_id);",
+              "  bru.setVar(\"defeatS1\", b.pool[0]);",
+              "  bru.setVar(\"defeatS2\", b.pool[1]);",
+              "  bru.setVar(\"defeatS3\", b.pool[2]);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21 - Defeat scenario: choose 3 starters",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{defeatToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "{{playersUrl}}/api/players/me/starters",
+          "protocol": "",
+          "host": [
+            "{{playersUrl}}"
+          ],
+          "path": [
+            "api",
+            "players",
+            "me",
+            "starters"
+          ],
+          "query": [],
+          "variable": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"monster_ids\":[{{defeatS1}},{{defeatS2}},{{defeatS3}}]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "// Tests",
+              "test(\"201 starters chosen\", () => {",
+              "  expect(res.getStatus()).to.equal(201);",
+              "  bru.setVar(\"defeatOwned1\", res.getBody().starters[0].owned_id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "22 - Defeat scenario: create 1-monster team",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{defeatToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "{{teamsUrl}}/api/teams",
+          "protocol": "",
+          "host": [
+            "{{teamsUrl}}"
+          ],
+          "path": [
+            "api",
+            "teams"
+          ],
+          "query": [],
+          "variable": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Solo Test\",\"members\":[\"{{defeatOwned1}}\"]}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "// Tests",
+              "test(\"201 solo team created\", () => {",
+              "  expect(res.getStatus()).to.equal(201);",
+              "  bru.setVar(\"defeatTeamId\", res.getBody().team_id);",
+              "  bru.setVar(\"defeatTemplateId\", 11);",
+              "  bru.setVar(\"defeatAttempts\", 0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23 - Defeat scenario: start battle with 1-monster team",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{defeatToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "{{encountersUrl}}/api/battles",
+          "protocol": "",
+          "host": [
+            "{{encountersUrl}}"
+          ],
+          "path": [
+            "api",
+            "battles"
+          ],
+          "query": [],
+          "variable": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"template_id\":{{defeatTemplateId}},\"team_id\":\"{{defeatTeamId}}\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "// Tests",
+              "test(\"201 solo battle started\", () => {",
+              "  expect(res.getStatus()).to.equal(201);",
+              "  var b = res.getBody();",
+              "  expect(b.team).to.have.lengthOf(1);",
+              "  bru.setVar(\"defeatEncounterId\", b.encounter_id);",
+              "  bru.setVar(\"defeatRounds\", 0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24 - Defeat scenario: attack until defeat occurs",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{defeatToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "{{encountersUrl}}/api/battles/current/actions",
+          "protocol": "",
+          "host": [
+            "{{encountersUrl}}"
+          ],
+          "path": [
+            "api",
+            "battles",
+            "current",
+            "actions"
+          ],
+          "query": [],
+          "variable": []
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\"type\":\"attack\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "// Tests",
+              "test(\"Controlled defeat reached and run marked lost\", () => {",
+              "  expect(res.getStatus()).to.equal(200);",
+              "  var b = res.getBody();",
+              "  var rounds = bru.getVar(\"defeatRounds\") + 1;",
+              "  bru.setVar(\"defeatRounds\", rounds);",
+              "  if (b.status !== \"finished\") {",
+              "    expect(rounds).to.be.below(100);",
+              "    bru.setNextRequest(\"24 - Defeat scenario: attack until defeat occurs\");",
+              "    return;",
+              "  }",
+              "  if (b.result.outcome === \"victory\") {",
+              "    // Rare lucky solo win: escalate to Stage 1 Boss (Lv 4 Rare) once unlocked and retry until defeat",
+              "    var attempts = bru.getVar(\"defeatAttempts\") + 1;",
+              "    bru.setVar(\"defeatAttempts\", attempts);",
+              "    expect(attempts).to.be.below(5);",
+              "    if (b.result.run.boss_available) {",
+              "      bru.setVar(\"defeatTemplateId\", 14);",
+              "    }",
+              "    bru.setNextRequest(\"23 - Defeat scenario: start battle with 1-monster team\");",
+              "    return;",
+              "  }",
+              "  expect(b.result.outcome).to.equal(\"defeat\");",
+              "  expect(b.team.every(m => m.knocked_out)).to.equal(true);",
+              "  expect(b.result.reward).to.equal(null);",
+              "  expect(b.result.xp_gained).to.equal(0);",
+              "  expect(b.result.run.status).to.equal(\"lost\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25 - Defeat scenario: active collection is empty after reset",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{defeatToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "{{monstersUrl}}/api/collection",
+          "protocol": "",
+          "host": [
+            "{{monstersUrl}}"
+          ],
+          "path": [
+            "api",
+            "collection"
+          ],
+          "query": [],
+          "variable": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "// Tests",
+              "test(\"Active collection emptied after defeat reset\", () => {",
+              "  expect(res.getStatus()).to.equal(200);",
+              "  expect(res.getBody().items).to.have.lengthOf(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26 - Defeat scenario: previous run collection is archived",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{defeatToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "{{monstersUrl}}/api/collection?run_id={{defeatRunId}}",
+          "protocol": "",
+          "host": [
+            "{{monstersUrl}}"
+          ],
+          "path": [
+            "api",
+            "collection?run_id={{defeatRunId}}"
+          ],
+          "query": [],
+          "variable": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "// Tests",
+              "test(\"All monsters of the lost run are preserved with status=archived\", () => {",
+              "  expect(res.getStatus()).to.equal(200);",
+              "  var items = res.getBody().items;",
+              "  expect(items.length).to.be.at.least(3);",
+              "  expect(items.every(i => i.status === \"archived\")).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "27 - Defeat scenario: saved teams cleared after reset",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{defeatToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "{{teamsUrl}}/api/teams",
+          "protocol": "",
+          "host": [
+            "{{teamsUrl}}"
+          ],
+          "path": [
+            "api",
+            "teams"
+          ],
+          "query": [],
+          "variable": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "// Tests",
+              "test(\"Teams reset to empty list\", () => {",
+              "  expect(res.getStatus()).to.equal(200);",
+              "  expect(res.getBody()).to.have.lengthOf(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "28 - Defeat scenario: lost run reset completed",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{defeatToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "{{encountersUrl}}/api/runs/{{defeatRunId}}",
+          "protocol": "",
+          "host": [
+            "{{encountersUrl}}"
+          ],
+          "path": [
+            "api",
+            "runs",
+            "{{defeatRunId}}"
+          ],
+          "query": [],
+          "variable": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "// Tests",
+              "test(\"Run status is lost with reset_pending=false\", () => {",
+              "  expect(res.getStatus()).to.equal(200);",
+              "  var b = res.getBody();",
+              "  expect(b.status).to.equal(\"lost\");",
+              "  expect(b.reset_pending).to.equal(false);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "29 - Defeat scenario: profile rotated to new run awaiting starters",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{defeatToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "{{playersUrl}}/api/players/me",
+          "protocol": "",
+          "host": [
+            "{{playersUrl}}"
+          ],
+          "path": [
+            "api",
+            "players",
+            "me"
+          ],
+          "query": [],
+          "variable": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "// Tests",
+              "test(\"Player profile rotated to a new run_id with starters_chosen=false\", () => {",
+              "  expect(res.getStatus()).to.equal(200);",
+              "  var b = res.getBody();",
+              "  expect(b.current_run_id).to.not.equal(bru.getVar(\"defeatRunId\"));",
+              "  expect(b.starters_chosen).to.equal(false);",
+              "  bru.setVar(\"nextRunId\", b.current_run_id);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "30 - Defeat scenario: fresh starter pool available for next run",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{defeatToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "",
+        "url": {
+          "raw": "{{playersUrl}}/api/players/me/starters",
+          "protocol": "",
+          "host": [
+            "{{playersUrl}}"
+          ],
+          "path": [
+            "api",
+            "players",
+            "me",
+            "starters"
+          ],
+          "query": [],
+          "variable": []
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "packages": {},
+            "requests": {},
+            "exec": [
+              "// Tests",
+              "test(\"New 10-monster starter pool is ready for the next run\", () => {",
+              "  expect(res.getStatus()).to.equal(200);",
+              "  var b = res.getBody();",
+              "  expect(b.run_id).to.equal(bru.getVar(\"nextRunId\"));",
+              "  expect(b.chosen).to.equal(false);",
+              "  expect(b.pool).to.have.lengthOf(10);",
+              "});"
+            ]
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -1080,6 +1833,51 @@
     },
     {
       "key": "forgedToken",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "defeatUser",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "defeatToken",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "defeatS1",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "defeatS2",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "defeatS3",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "defeatOwned1",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "defeatTemplateId",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "defeatTeamId",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "defeatRunId",
       "value": "",
       "type": "default"
     }

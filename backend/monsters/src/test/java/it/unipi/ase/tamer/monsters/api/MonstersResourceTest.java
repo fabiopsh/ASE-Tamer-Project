@@ -187,23 +187,57 @@ class MonstersResourceTest {
                 .extract().path("owned_id");
         assertEquals(rewardOwnedId, repeatedRewardId);
 
-        // Grant XP (levels up, idempotent on encounter_id)
-        String targetOwned = starterIds.getFirst();
-        String xpBody = "{\"encounter_id\": \"" + xpEncounterId + "\", \"owned_ids\": [\"" + targetOwned + "\"], \"xp\": 200}";
-        int levelAfter = given().contentType(ContentType.JSON).body(xpBody)
+        // Grant XP to two monsters (idempotent on encounter_id: verify stored XP and level for every monster)
+        String targetOwned1 = starterIds.get(0);
+        String targetOwned2 = starterIds.get(1);
+        String xpBody = "{\"encounter_id\": \"" + xpEncounterId + "\", \"owned_ids\": [\"" + targetOwned1
+                + "\", \"" + targetOwned2 + "\"], \"xp\": 15}";
+        var firstXp = given().contentType(ContentType.JSON).body(xpBody)
                 .post("/internal/collections/" + pid + "/xp")
                 .then().statusCode(200)
-                .body("[0].level_before", equalTo(1))
-                .body("[0].level_after", greaterThan(1))
-                .extract().path("[0].level_after");
+                .body("$", hasSize(2))
+                .extract().jsonPath();
+        int level1 = firstXp.getInt("[0].level_after");
+        int xp1 = firstXp.getInt("[0].xp");
+        int level2 = firstXp.getInt("[1].level_after");
+        int xp2 = firstXp.getInt("[1].xp");
+        assertTrue(xp1 > 0 || level1 > 1);
+        assertEquals(level1, level2);
+        assertEquals(xp1, xp2);
 
+        // Retry the exact same XP grant: neither level nor stored XP may change on any affected monster
         given().contentType(ContentType.JSON).body(xpBody)
                 .post("/internal/collections/" + pid + "/xp")
                 .then().statusCode(200)
-                .body("[0].level_before", equalTo(levelAfter))
-                .body("[0].level_after", equalTo(levelAfter));
+                .body("$", hasSize(2))
+                .body("[0].owned_id", equalTo(targetOwned1))
+                .body("[0].level_before", equalTo(level1))
+                .body("[0].level_after", equalTo(level1))
+                .body("[0].xp", equalTo(xp1))
+                .body("[1].owned_id", equalTo(targetOwned2))
+                .body("[1].level_before", equalTo(level2))
+                .body("[1].level_after", equalTo(level2))
+                .body("[1].xp", equalTo(xp2));
+
+        // Verify persisted XP and level in storage for every affected monster
+        var storedInstances = given().queryParam("ids", targetOwned1 + "," + targetOwned2)
+                .get("/internal/collections/" + pid + "/instances")
+                .then().statusCode(200)
+                .body("$", hasSize(2))
+                .extract().jsonPath();
+        java.util.Map<String, Integer> storedXp = new java.util.HashMap<>();
+        java.util.Map<String, Integer> storedLevel = new java.util.HashMap<>();
+        for (int i = 0; i < 2; i++) {
+            storedXp.put(storedInstances.getString("[" + i + "].owned_id"), storedInstances.getInt("[" + i + "].xp"));
+            storedLevel.put(storedInstances.getString("[" + i + "].owned_id"), storedInstances.getInt("[" + i + "].level"));
+        }
+        assertEquals(xp1, storedXp.get(targetOwned1));
+        assertEquals(level1, storedLevel.get(targetOwned1));
+        assertEquals(xp2, storedXp.get(targetOwned2));
+        assertEquals(level2, storedLevel.get(targetOwned2));
 
         // Instances batch lookup & validation error codes
+        String targetOwned = targetOwned1;
         given().queryParam("ids", targetOwned + "," + rewardOwnedId)
                 .get("/internal/collections/" + pid + "/instances")
                 .then().statusCode(200)

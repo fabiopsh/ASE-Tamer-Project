@@ -1,0 +1,26 @@
+meta {
+  name: 18 - Defeat scenario: register second player
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{authUrl}}/api/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {"username":"{{defeatUser}}","password":"e2e-defeat-pass-1"}
+}
+
+script:pre-request {
+  bru.setVar("defeatUser", "e2e_def_" + Math.random().toString(16).slice(2, 10));
+}
+
+tests {
+  test("201 registered", () => {
+    expect(res.getStatus()).to.equal(201);
+    bru.setVar("defeatPlayerId", res.getBody().player_id);
+  });
+}

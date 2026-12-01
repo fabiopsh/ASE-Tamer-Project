@@ -17,18 +17,30 @@ import org.jboss.logging.Logger;
 
 /**
  * {@code RunResetService} (docs/plan/07-encounters.md, "Run reset"), after a defeat, an abandon, or
- * {@code POST /api/runs} on a won run:
+ * {@code POST /api/runs} on a won run.
+ *
+ * <p><b>Run-transition ownership:</b> {@code encounters} owns the active run lifecycle and orchestrates
+ * end-of-run cleanup; {@code players} owns the pre-run state ({@code current_run_id}, starter pool,
+ * {@code starters_chosen}) and opens the next run in {@code encounters} when the player picks starters.
+ *
  * <ol>
  *   <li>{@link #begin}: status ({@code lost | abandoned}, or {@code won} kept), {@code ended_at},
  *       {@code reset_pending = true} in one transaction (for a defeat this is part of the battle completion);</li>
- *   <li>{@link #resume}: outstanding {@code battle_completions} of the run (history before archiving), then
- *       monsters archive, teams reset, players new-run, and finally {@code reset_pending = false},
- *       {@code reset_done = true}.</li>
+ *   <li>{@link #resume}: flush collection-mutating outbox steps ({@code rewardDone && xpDone}) before archiving,
+ *       then call {@code monsters.archive}, {@code teams.reset}, {@code players.newRun}, and finally set
+ *       {@code reset_pending = false}, {@code reset_done = true}.</li>
  * </ol>
- * Every step is idempotent, so {@link #resume} can always be re-run from the start.
  *
- * <p>Permanent 4xx responses ({@link it.unipi.ase.tamer.encounters.client.RemoteClientError}) are logged and
- * skipped so {@code reset_pending} does not wedge forever, while transient 5xx / network errors remain retryable.
+ * <p><b>Decoupling from {@code history}:</b> {@code resume()} still attempts pending history writes
+ * opportunistically, but does <em>not</em> postpone archiving or the next starter pool when {@code history}
+ * is temporarily unavailable. The full history payload (including {@code reward.owned_id} once reward is done)
+ * is already durably stored in {@code battle_completions.payload} and delivered asynchronously by lazy
+ * recovery and {@link EncounterSweepScheduler}.
+ *
+ * <p>Every step is idempotent, so {@link #resume} can always be re-run safely from the start after any
+ * mid-saga failure. Permanent 4xx responses ({@link it.unipi.ase.tamer.encounters.client.RemoteClientError})
+ * are logged and skipped so {@code reset_pending} does not wedge forever, while transient 5xx / network
+ * errors remain retryable.
  */
 @ApplicationScoped
 public class RunResetService {
@@ -78,9 +90,9 @@ public class RunResetService {
             return;
         }
         for (UUID encounterId : completions.pendingForRun(runId)) {
-            if (!completions.process(encounterId).done()) {
+            if (!completions.process(encounterId).collectionDone()) {
                 throw ApiException.dependencyUnavailable(
-                        new IllegalStateException("Battle completion " + encounterId + " still pending"));
+                        new IllegalStateException("Collection side effects for battle " + encounterId + " still pending"));
             }
         }
         UUID playerId = run.playerId;

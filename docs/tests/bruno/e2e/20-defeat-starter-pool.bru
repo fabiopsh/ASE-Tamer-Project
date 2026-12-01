@@ -1,0 +1,27 @@
+meta {
+  name: 20 - Defeat scenario: starter pool
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{playersUrl}}/api/players/me/starters
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{defeatToken}}
+}
+
+tests {
+  test("200 starter pool", () => {
+    expect(res.getStatus()).to.equal(200);
+    var b = res.getBody();
+    expect(b.pool).to.have.lengthOf(10);
+    bru.setVar("defeatRunId", b.run_id);
+    bru.setVar("defeatS1", b.pool[0]);
+    bru.setVar("defeatS2", b.pool[1]);
+    bru.setVar("defeatS3", b.pool[2]);
+  });
+}

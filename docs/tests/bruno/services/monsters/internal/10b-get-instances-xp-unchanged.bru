@@ -1,0 +1,30 @@
+meta {
+  name: GET /internal/collections/{{playerId}}/instances - verify persisted XP unchanged after retry
+  type: http
+  seq: 10.5
+}
+
+get {
+  url: {{monstersUrl}}/internal/collections/{{playerId}}/instances?ids={{owned1}},{{owned2}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{serviceToken}}
+}
+
+tests {
+  test("Stored XP and level match single grant for every affected monster", () => {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    const expected = JSON.parse(bru.getVar("xpSnapshot"));
+    expect(body).to.have.lengthOf(2);
+    body.forEach((inst) => {
+      const prev = expected[inst.owned_id];
+      expect(prev).to.not.equal(undefined);
+      expect(inst.level).to.equal(prev.level);
+      expect(inst.xp).to.equal(prev.xp);
+    });
+  });
+}

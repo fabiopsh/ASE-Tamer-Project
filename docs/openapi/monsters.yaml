@@ -664,8 +664,10 @@ paths:
         "200":
           description: "PNG image headers (no token needed, P-16)"
           content:
-            application/json:
-              schema: {}
+            image/png:
+              schema:
+                format: binary
+                type: string
         "404":
           description: Unknown sprite
     get:
@@ -683,8 +685,10 @@ paths:
         "200":
           description: "PNG image (no token needed, P-16)"
           content:
-            application/json:
-              schema: {}
+            image/png:
+              schema:
+                format: binary
+                type: string
         "404":
           description: Unknown sprite
   /internal/collections/{pid}/archive:

@@ -50,8 +50,13 @@ public class BattleCompletionService {
 
     private static final Logger LOG = Logger.getLogger(BattleCompletionService.class);
 
-    /** Result of {@link #process}: {@code xp_gains} is filled only by the call that granted the XP. */
-    public record Processed(UUID rewardOwnedId, boolean rewardPending, List<XpGain> xpGains, boolean done) {
+    /**
+     * Result of {@link #process}: {@code xpGains} is filled only by the call that granted the XP.
+     * {@code collectionDone} is true once reward and XP side effects on {@code monsters} are done
+     * (sufficient to allow run archiving/reset even if {@code history} is temporarily unavailable).
+     */
+    public record Processed(UUID rewardOwnedId, boolean rewardPending, List<XpGain> xpGains,
+                            boolean collectionDone, boolean done) {
     }
 
     @Inject
@@ -249,7 +254,7 @@ public class BattleCompletionService {
             return process(encounterId);
         } catch (RuntimeException e) {
             LOG.warnf("Processing of battle completion %s failed: %s", encounterId, e.toString());
-            return new Processed(null, true, List.of(), false);
+            return new Processed(null, true, List.of(), false, false);
         }
     }
 
@@ -258,7 +263,7 @@ public class BattleCompletionService {
         BattleCompletion c = QuarkusTransaction.requiringNew().call(
                 () -> BattleCompletion.<BattleCompletion>findById(encounterId));
         if (c == null) {
-            return new Processed(null, false, List.of(), true);
+            return new Processed(null, false, List.of(), true, true);
         }
         UUID ownedId = c.rewardOwnedId;
         boolean rewardDone = c.rewardDone;
@@ -309,7 +314,8 @@ public class BattleCompletionService {
                 update(encounterId, row -> row.historyDone = true);
             }
         }
-        return new Processed(ownedId, !rewardDone, gains, rewardDone && xpDone && historyDone);
+        boolean collectionDone = rewardDone && xpDone;
+        return new Processed(ownedId, !rewardDone, gains, collectionDone, collectionDone && historyDone);
     }
 
     private boolean giveUpIfPermanent(String step, UUID encounterId, RuntimeException e) {

@@ -193,7 +193,7 @@
   \begin{callout}{Executive Verification Snapshot (27 November 2026)}
     \textbf{Architecture:} 6 Quarkus 3.39.5 / Java 21 microservices, Nginx HTTPS API gateway, 6 isolated PostgreSQL 17 databases on dedicated internal networks, separate React 19 / TypeScript / Vite 8 frontend stack.\\
     \textbf{Functional Scope:} 25 of 28 backlog stories implemented — all 18 mandatory red, both yellow (\code{US-05}, \code{US-25}), and 5 optional green stories (\code{US-04}, \code{US-07}, \code{US-13}, \code{US-21}, \code{US-22}).\\
-    \textbf{Automated Verification:} \textbf{273/273} JUnit/\code{@QuarkusTest} · \textbf{16/16} Vitest (0 lint/type errors, 0 prod vulns) · \textbf{399/399} Bruno API tests · \textbf{47/47} \code{SEC-1} self-attack checks · \textbf{18/18} audit-log assertions · Locust P2 \textbf{3,334 reqs / 0.00\% failures} (\code{p50} 20 ms, \code{p95} 230 ms) · Full browser playtest won through Stage 8 Boss \emph{Omnivoid} (Turn 23, 30 verified hash-chained history records).
+    \textbf{Automated Verification:} \textbf{276/276} JUnit/\code{@QuarkusTest} · \textbf{16/16} Vitest (0 lint/type errors, 0 prod vulns) · \textbf{416/416} Bruno API suites (component, integration, controlled victory+defeat e2e, access security) · \textbf{47/47} \code{SEC-1} self-attack checks · \textbf{18/18} audit-log assertions · Locust P2 \textbf{3,719 reqs / 0.00\% failures} (\code{p50} 16 ms, \code{p95} 170 ms) · Full browser playtest won through Stage 8 Boss \emph{Omnivoid} (Turn 23, 30 verified hash-chained history records).
   \end{callout}
   \vspace{0.3cm}
 \end{titlepage}
@@ -497,7 +497,7 @@ Figure~\ref{fig:seq-flows} illustrates the six critical distributed workflows th
   \item \textbf{Registration with Transactional Rollback (\code{AUTH-2}):} \code{auth} validates input (rejecting common passwords and username/password equality), encrypts the username (AES-256-GCM + HMAC blind index), hashes the password with bcrypt (cost 12), inserts the \code{accounts} row inside a JTA transaction, and calls \ep{POST /internal/players} using a locally signed service JWT. If \code{players} fails or times out, the JTA transaction rolls back so no broken account is left behind, returning \code{503 DEPENDENCY\_UNAVAILABLE}.
   \item \textbf{Starter Selection (\code{PL-1}):} \code{players} validates the 3 chosen IDs against the run's persisted 10-common pool, calls \code{monsters} (\ep{POST /internal/collections/{pid}/starters}, idempotent on \code{run\_id}), then opens the run in \code{encounters} (\ep{POST /internal/runs}, idempotent on \code{run\_id}), and finally marks \code{starters\_chosen = true}.
   \item \textbf{Server-Side Battle \& Transactional Outbox (\code{EN-3}):} On battle start, \code{encounters} validates the team via \code{teams} (which fetches owned instances in one batch from \code{monsters}) and rolls the wild monster via \code{monsters}. On the final action, \code{encounters} commits the updated \code{runs} row, clears \code{active\_battle\_*}, and inserts a \code{battle\_completions} outbox row in \emph{one} local PostgreSQL transaction before removing the in-memory session and asynchronously executing idempotent side effects (\code{monsters} reward $\to$ \code{monsters} XP $\to$ \code{history} record).
-  \item \textbf{Run Reset Saga (\code{EN-3}/\code{EN-5}):} On defeat, abandon, or \ep{POST /api/runs} after a \code{won} run, \code{encounters} atomically marks \code{reset\_pending = true}, drains outstanding \code{battle\_completions} (so history is persisted before archiving), then invokes idempotent calls in order: \code{monsters} archive $\to$ \code{teams} reset $\to$ \code{players} new-run, finally clearing \code{reset\_pending}. Any failure is resumed lazily on the next player request and periodically by \code{EncounterSweepScheduler}.
+  \item \textbf{Run-Transition Ownership \& Decoupled Reset Saga (\code{EN-3}/\code{EN-5}):} \code{encounters} owns the active run lifecycle and orchestrates end-of-run cleanup; \code{players} owns the pre-run state (\code{current\_run\_id}, starter pool, \code{starters\_chosen}) and opens the next run in \code{encounters} once starters are picked. On defeat, abandon, or \ep{POST /api/runs} after a \code{won} run, \code{encounters} atomically marks \code{reset\_pending = true}, drains only collection-mutating outbox steps (\code{rewardDone \&\& xpDone}) before archiving, then invokes idempotent calls in order: \code{monsters} archive $\to$ \code{teams} reset $\to$ \code{players} new-run, finally clearing \code{reset\_pending}. Pending \code{history} writes are attempted opportunistically but deliberately do \emph{not} block archiving or the next starter pool: the full record payload is durably persisted in \code{battle\_completions.payload} and delivered asynchronously by lazy recovery and \code{EncounterSweepScheduler}. Mid-saga failures (e.g.\ \code{players.newRun} 503 after \code{monsters.archive} and \code{teams.reset}, or \code{encounters.openRun} 503 after \code{monsters.createStarters}) are safely replayed and covered by dedicated recovery tests.
   \item \textbf{Refresh Rotation, Reuse Detection \& Server Logout (\code{AUTH-7}):} Under a pessimistic row lock on \code{accounts}, \code{auth} validates the SHA-256 hash of the presented opaque refresh token. On valid rotation, the old token is revoked and a fresh token in the same \code{family\_id} (preserving the original 7-day \code{expires\_at}) is committed atomically. If a previously consumed token is replayed, \emph{every} token in that \code{family\_id} is revoked and committed even though \code{400 invalid\_grant} is returned (other login families for the same player stay active). \ep{POST /api/auth/logout} revokes the token's family idempotently (\code{204}) even after access-token expiry.
   \item \textbf{Gateway \code{auth\_request} Authorization (\code{INFRA-9}/\code{INFRA-10}):} For every protected route, Nginx issues an internal HTTPS subrequest (\ep{/_auth\_check} $\to$ \ep{GET /internal/auth/authorize}) forwarding \code{Authorization}, \code{X-Original-Method}, and \code{X-Original-URI}. \code{auth} verifies the RS256 signature/claims and evaluates \code{access-policy.json}, returning \code{204} + \code{X-Auth-Subject} (logged by Nginx audit, stripped before proxying), \code{401}, or \code{403}. If \code{auth} is unreachable, Nginx fails closed with \code{503}. Every backend service then independently re-verifies the JWT and policy.
 \end{enumerate}
@@ -708,21 +708,21 @@ GitHub Actions (\code{.github/workflows/ci.yml}, synced with \code{docs/ci/ci.ym
 
 \begin{table}[H]
 \centering
-\caption{Complete automated verification results across backend, frontend, API, and security suites (27/11/2026).}
+\caption{Complete automated verification results across backend, frontend, API, and security suites (01/12/2026).}
 \label{tab:tests}
 \footnotesize
 \begin{tabularx}{\linewidth}{@{}L{4.0cm}C{1.9cm}C{1.6cm}Y@{}}
 \toprule
 \textbf{Test Suite / Command} & \textbf{Passed} & \textbf{Failures} & \textbf{Scope \& Per-Component Breakdown} \\
 \midrule
-Backend JUnit / \code{@QuarkusTest} (\code{mvn clean verify}) & \badgeok{273 / 273} & 0 &
-\code{auth} (93), \code{players} (24), \code{monsters} (15), \code{teams} (17), \code{encounters} (96), \code{history} (28). Covers Engine v2 (all 28 abilities), crypto, refresh rotation/reuse, backoff, hash-chain tampering, outbox/sweep, and \code{AccessPolicyTest} in all 6 services. \\
+Backend JUnit / \code{@QuarkusTest} (\code{mvn clean verify}) & \badgeok{276 / 276} & 0 &
+\code{auth} (93), \code{players} (25), \code{monsters} (15), \code{teams} (17), \code{encounters} (98), \code{history} (28). Covers Engine v2 (all 28 abilities), crypto, refresh rotation/reuse, backoff, hash-chain tampering, decoupled run reset \& mid-saga recovery, per-monster XP idempotency, and \code{AccessPolicyTest} in all 6 services. \\
 \addlinespace
 Frontend Vitest + Lint + Typecheck & \badgeok{16 / 16} & 0 &
 Single-flight refresh rotation, multi-tab lock coordination, logout vs.\ stale refresh race (\code{session-refresh.test.ts}); 0 ESLint errors, 0 TypeScript errors, 0 prod \code{npm audit} vulns. \\
 \addlinespace
-Bruno API Collections (JSON exported) & \badgeok{399 / 399} & 0 &
-Component (201 across all 6 services on \code{9001–9006}), Integration (128 via gateway), E2E core loop (36), Access Security Component (17), Access Security Integration (17). \\
+Bruno API Collections (JSON exported) & \badgeok{416 / 416} & 0 &
+Component (203 across all 6 services on \code{9001–9006}), Integration (126 via gateway), E2E controlled victory + XP + defeat/reset loop (53), Access Security Component (17), Access Security Integration (17). \\
 \addlinespace
 Security \& Policy Scripts & \badgeok{65 / 65+} & 0 &
 \code{scripts/security-check.sh} (\textbf{47/47}), \code{scripts/check-audit-log.sh} (\textbf{18/18}), \code{scripts/check-policy-sync.sh} (52 rules verified across all 6 services). \\
@@ -732,7 +732,7 @@ Security \& Policy Scripts & \badgeok{65 / 65+} & 0 &
 
 \subsection{Locust Performance Benchmark: Phase 2 vs.\ Phase 1}
 
-Locust (\code{docs/locust/locustfile.py}) drives realistic player sessions exclusively through the HTTPS gateway (\code{https://localhost:8443}): registration, login, starter choice, team creation, catalogue browsing, collection inspection, full turn-by-turn battles, team validation, and history + \ep{/api/history/verify} checks. Table~\ref{tab:locust} compares the final Phase~2 run (\code{docs/locust/results/run\_stats.csv}) against the Phase~1 prototype baseline (\code{docs/locust/README.md}).
+Locust (\code{docs/locust/locustfile.py}) drives realistic player sessions exclusively through the HTTPS gateway (\code{https://localhost:8443}): registration, login, starter choice, team creation, catalogue browsing, collection inspection, full turn-by-turn battles, team validation, and history + \ep{/api/history/verify} checks. Users track access-token expiry and proactively refresh 30~s before the 300~s TTL elapses; any unexpected \code{401} is recorded honestly as a failure (never masked as success) before refreshing and retrying the original operation once. Table~\ref{tab:locust} compares the final Phase~2 run (\code{docs/locust/results/run\_stats.csv}) against the Phase~1 prototype baseline (\code{docs/locust/README.md}).
 
 \begin{table}[H]
 \centering
@@ -743,32 +743,32 @@ Locust (\code{docs/locust/locustfile.py}) drives realistic player sessions exclu
 \toprule
 \textbf{Endpoint (P2 Final Run)} & \textbf{Reqs} & \textbf{Fail} & \textbf{p50} & \textbf{Avg} & \textbf{p95} & \textbf{p99} & \textbf{Req/s} \\
 \midrule
-\ep{POST /api/battles/current/actions} & 1,383 & 0 & 17   & 40.8  & 150   & 420   & 23.27 \\
-\ep{GET /images/monsters/[file]}       & 236   & 0 & 10   & 17.5  & 64    & 120   & 3.97  \\
-\ep{GET /api/monsters}                 & 236   & 0 & 25   & 46.8  & 190   & 300   & 3.97  \\
-\ep{GET /api/monsters/[id]}            & 236   & 0 & 19   & 37.1  & 140   & 240   & 3.97  \\
-\ep{GET /api/encounters}               & 192   & 0 & 25   & 48.5  & 180   & 360   & 3.23  \\
-\ep{GET /api/collection}               & 141   & 0 & 27   & 50.3  & 150   & 350   & 2.37  \\
-\ep{GET /api/collection/[owned_id]}    & 137   & 0 & 20   & 36.4  & 110   & 170   & 2.30  \\
-\ep{GET /api/history}                  & 104   & 0 & 39   & 63.2  & 250   & 320   & 1.75  \\
-\ep{GET /api/runs/current}             & 101   & 0 & 20   & 43.8  & 140   & 410   & 1.70  \\
-\ep{POST /api/battles} (start)         & 91    & 0 & 91   & 134.4 & 480   & 920   & 1.53  \\
-\ep{GET /api/history/[encounter_id]}   & 79    & 0 & 20   & 36.1  & 120   & 360   & 1.33  \\
-\ep{POST /api/teams/validate}          & 55    & 0 & 70   & 83.4  & 200   & 430   & 0.93  \\
-\ep{POST /api/players/me/starters}     & 32    & 0 & 230  & 229.1 & 370   & 400   & 0.54  \\
-\ep{POST /api/teams} (create)          & 32    & 0 & 200  & 213.9 & 380   & 390   & 0.54  \\
-\ep{GET /api/history/verify} (P2 new)  & 30    & 0 & 27   & 55.0  & 180   & 530   & 0.50  \\
-\ep{POST /api/auth/register} (bcrypt)  & 30    & 0 & 2,300 & 2,243.5 & 3,800 & 4,200 & 0.50  \\
-\ep{POST /api/auth/token} (bcrypt)     & 30    & 0 & 2,300 & 2,198.3 & 3,600 & 3,800 & 0.50  \\
-\emph{Other reads} (\code{abilities}, \code{elements}, \code{starters}, \code{PUT team}) & 189 & 0 & 14–77 & 27–109 & 120–310 & 200–370 & 3.18 \\
+\ep{POST /api/battles/current/actions} & 1,684 & 0 & 15   & 31.0  & 97    & 260   & 28.35 \\
+\ep{GET /images/monsters/[file]}       & 240   & 0 & 8    & 13.9  & 59    & 120   & 4.04  \\
+\ep{GET /api/monsters}                 & 240   & 0 & 16   & 35.8  & 150   & 310   & 4.04  \\
+\ep{GET /api/monsters/[id]}            & 240   & 0 & 14   & 28.0  & 100   & 240   & 4.04  \\
+\ep{GET /api/encounters}               & 213   & 0 & 18   & 34.7  & 120   & 150   & 3.59  \\
+\ep{GET /api/collection}               & 163   & 0 & 20   & 44.5  & 130   & 650   & 2.74  \\
+\ep{GET /api/collection/[owned_id]}    & 147   & 0 & 15   & 34.3  & 140   & 300   & 2.47  \\
+\ep{GET /api/runs/current}             & 110   & 0 & 16   & 31.5  & 110   & 170   & 1.85  \\
+\ep{POST /api/battles} (start)         & 103   & 0 & 52   & 88.1  & 260   & 450   & 1.73  \\
+\ep{GET /api/history}                  & 95    & 0 & 22   & 33.7  & 130   & 230   & 1.60  \\
+\ep{GET /api/history/[encounter_id]}   & 72    & 0 & 16   & 19.7  & 37    & 91    & 1.21  \\
+\ep{POST /api/teams/validate}          & 48    & 0 & 29   & 50.4  & 180   & 250   & 0.81  \\
+\ep{POST /api/players/me/starters}     & 38    & 0 & 200  & 243.7 & 650   & 1,000 & 0.64  \\
+\ep{POST /api/teams} (create)          & 38    & 0 & 140  & 199.5 & 820   & 850   & 0.64  \\
+\ep{GET /api/history/verify} (P2 new)  & 20    & 0 & 18   & 23.6  & 82    & 82    & 0.34  \\
+\ep{POST /api/auth/register} (bcrypt)  & 30    & 0 & 2,000 & 1,921.4 & 3,100 & 3,200 & 0.51  \\
+\ep{POST /api/auth/token} (bcrypt)     & 30    & 0 & 2,000 & 1,990.3 & 3,100 & 3,100 & 0.51  \\
+\emph{Other reads} (\code{abilities}, \code{elements}, \code{starters}, \code{PUT team}) & 208 & 0 & 14–94 & 28–133 & 110–420 & 180–540 & 3.50 \\
 \midrule
-\textbf{P2 Aggregated (27/11/2026)}    & \textbf{3,334} & \textbf{0 (0.00\%)} & \textbf{20} & \textbf{87.1} & \textbf{230} & \textbf{2,300} & \textbf{56.09} \\
+\textbf{P2 Aggregated (01/12/2026)}    & \textbf{3,719} & \textbf{0 (0.00\%)} & \textbf{16} & \textbf{68.6} & \textbf{170} & \textbf{1,800} & \textbf{62.61} \\
 \textbf{P1 Baseline (09/11/2026)}      & \textbf{11,667} & \textbf{23 (0.20\%)} & \textbf{61} & — & \textbf{1,100} & \textbf{4,100} & \textbf{$\approx$65.0} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{Performance Analysis:} Despite Phase~2 adding substantial security overhead—gateway \code{auth\_request} subrequests on every protected call, AES-256-GCM encryption + HMAC indexing, rotating refresh tokens, and row-locked SHA-256 history chaining—\textbf{P2 achieved 0.00\% failures} (eliminating all 23 P1 \code{503} circuit-breaker trips on battle start and team validation) while cutting overall median latency from \textbf{61 ms $\to$ 20 ms} ($-67\%$) and \code{p95} from \textbf{1,100 ms $\to$ 230 ms} ($-79\%$). Battle actions—the dominant gameplay hot path—resolved in \textbf{17 ms median} (\code{p95} 150 ms) thanks to the in-memory engine and fixed 256-stripe lock table. Only \ep{/register} and \ep{/token} exhibit $\sim$2.3 s latency during burst startup, which is the deliberate bcrypt cost-12 defence against offline/online brute forcing and runs once per session.
+\textbf{Performance Analysis:} Despite Phase~2 adding substantial security overhead—gateway \code{auth\_request} subrequests on every protected call, AES-256-GCM encryption + HMAC indexing, rotating refresh tokens, and row-locked SHA-256 history chaining—\textbf{P2 achieved 0.00\% failures} (eliminating all 23 P1 \code{503} circuit-breaker trips on battle start and team validation) while cutting overall median latency from \textbf{61 ms $\to$ 16 ms} ($-74\%$) and \code{p95} from \textbf{1,100 ms $\to$ 170 ms} ($-85\%$). Battle actions—the dominant gameplay hot path—resolved in \textbf{15 ms median} (\code{p95} 97 ms) thanks to the in-memory engine and fixed 256-stripe lock table. Only \ep{/register} and \ep{/token} exhibit $\sim$2.0 s latency during burst startup, which is the deliberate bcrypt cost-12 defence against offline/online brute forcing and runs once per session.
 
 \subsection{Full Interactive Browser Playtest \& Backlog Traceability}
 
@@ -846,7 +846,7 @@ How does the frontend avoid refresh-token replay revocations? &
 \textbf{FE-3}: Rotating refresh tokens are single-use; two parallel 401 responses or two open tabs sending the same token would trigger reuse family revocation. The client uses a single-flight coordinator + cross-tab lock, re-reads storage after acquiring the lock, and serializes logout so stale refresh responses cannot restore a logged-out session. \\
 \addlinespace
 Why did P2 Locust perform better than P1 despite heavier security? &
-P2 eliminated all 23 P1 \code{503} errors (0.00\% failures across 3,334 reqs) and reduced median latency from 61 ms to 20 ms (\code{p95} 1,100 ms $\to$ 230 ms) via 4xx circuit-breaker exclusion, batched N+1 queries in \code{monsters}/\code{teams}, and fixed 256-stripe locking in \code{encounters}. \\
+P2 eliminated all 23 P1 \code{503} errors (0.00\% failures across 3,719 reqs) and reduced median latency from 61 ms to 16 ms (\code{p95} 1,100 ms $\to$ 170 ms) via 4xx circuit-breaker exclusion, batched N+1 queries in \code{monsters}/\code{teams}, and fixed 256-stripe locking in \code{encounters}. \\
 \bottomrule
 \end{tabularx}
 \end{table}

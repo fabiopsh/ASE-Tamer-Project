@@ -1,0 +1,24 @@
+meta {
+  name: 28 - Defeat scenario: lost run reset completed
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{encountersUrl}}/api/runs/{{defeatRunId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{defeatToken}}
+}
+
+tests {
+  test("Run status is lost with reset_pending=false", () => {
+    expect(res.getStatus()).to.equal(200);
+    var b = res.getBody();
+    expect(b.status).to.equal("lost");
+    expect(b.reset_pending).to.equal(false);
+  });
+}

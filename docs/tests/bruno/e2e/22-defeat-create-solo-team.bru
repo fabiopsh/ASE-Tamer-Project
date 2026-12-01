@@ -1,0 +1,28 @@
+meta {
+  name: 22 - Defeat scenario: create 1-monster team
+  type: http
+  seq: 22
+}
+
+post {
+  url: {{teamsUrl}}/api/teams
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{defeatToken}}
+}
+
+body:json {
+  {"name":"Solo Test","members":["{{defeatOwned1}}"]}
+}
+
+tests {
+  test("201 solo team created", () => {
+    expect(res.getStatus()).to.equal(201);
+    bru.setVar("defeatTeamId", res.getBody().team_id);
+    bru.setVar("defeatTemplateId", 11);
+    bru.setVar("defeatAttempts", 0);
+  });
+}

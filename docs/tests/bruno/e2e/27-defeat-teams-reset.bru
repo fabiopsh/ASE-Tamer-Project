@@ -1,0 +1,22 @@
+meta {
+  name: 27 - Defeat scenario: saved teams cleared after reset
+  type: http
+  seq: 27
+}
+
+get {
+  url: {{teamsUrl}}/api/teams
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{defeatToken}}
+}
+
+tests {
+  test("Teams reset to empty list", () => {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.have.lengthOf(0);
+  });
+}

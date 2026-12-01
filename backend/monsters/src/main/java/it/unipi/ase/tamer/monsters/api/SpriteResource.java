@@ -5,10 +5,14 @@ import jakarta.ws.rs.GET;
 import jakarta.ws.rs.HEAD;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
+import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.Response;
 import java.io.IOException;
 import java.io.InputStream;
 import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
@@ -22,8 +26,13 @@ public class SpriteResource {
 
     @GET
     @Path("/{filename}")
+    @Produces("image/png")
     @Operation(summary = "Serve a cacheable 64x64 monster sprite (public)")
-    @APIResponse(responseCode = "200", description = "PNG image (no token needed, P-16)")
+    @APIResponse(
+            responseCode = "200",
+            description = "PNG image (no token needed, P-16)",
+            content = @Content(mediaType = "image/png",
+                    schema = @Schema(type = SchemaType.STRING, format = "binary")))
     @APIResponse(responseCode = "404", description = "Unknown sprite")
     public Response sprite(@PathParam("filename") String filename) {
         return loadSprite(filename, true);
@@ -31,8 +40,13 @@ public class SpriteResource {
 
     @HEAD
     @Path("/{filename}")
+    @Produces("image/png")
     @Operation(summary = "Check cacheable monster sprite headers (public)")
-    @APIResponse(responseCode = "200", description = "PNG image headers (no token needed, P-16)")
+    @APIResponse(
+            responseCode = "200",
+            description = "PNG image headers (no token needed, P-16)",
+            content = @Content(mediaType = "image/png",
+                    schema = @Schema(type = SchemaType.STRING, format = "binary")))
     @APIResponse(responseCode = "404", description = "Unknown sprite")
     public Response spriteHead(@PathParam("filename") String filename) {
         return loadSprite(filename, false);

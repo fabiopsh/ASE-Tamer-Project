@@ -1,5 +1,5 @@
 meta {
-  name: GET /api/collection?run_id={{runId}} - reward only on victory
+  name: GET /api/collection?run_id={{runId}} - verify victory reward and team XP
   type: http
   seq: 14
 }
@@ -15,14 +15,17 @@ auth:bearer {
 }
 
 tests {
-  test("Four monsters after a victory, three after a defeat", () => {
+  test("Victory grants wild monster and persists XP on all 3 team starters", () => {
     expect(res.getStatus()).to.equal(200);
     var items = res.getBody().items;
-    if (bru.getVar("outcome") === "victory") {
-      expect(items).to.have.lengthOf(4);
-      expect(items.some(i => i.monster_id === bru.getVar("rewardMonsterId") && i.source === "encounter")).to.equal(true);
-    } else {
-      expect(items).to.have.lengthOf(3);
-    }
+    expect(items).to.have.lengthOf(4);
+    expect(items.every(i => i.status === "active")).to.equal(true);
+    var reward = items.find(i => i.monster_id === bru.getVar("rewardMonsterId") && i.source === "encounter");
+    expect(reward).to.not.equal(undefined);
+    var starters = items.filter(i => i.source === "starter");
+    expect(starters).to.have.lengthOf(3);
+    starters.forEach((s) => {
+      expect(s.xp > 0 || s.level > 1).to.equal(true);
+    });
   });
 }

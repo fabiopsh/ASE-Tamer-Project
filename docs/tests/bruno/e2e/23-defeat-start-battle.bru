@@ -1,0 +1,29 @@
+meta {
+  name: 23 - Defeat scenario: start battle with 1-monster team
+  type: http
+  seq: 23
+}
+
+post {
+  url: {{encountersUrl}}/api/battles
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{defeatToken}}
+}
+
+body:json {
+  {"template_id":{{defeatTemplateId}},"team_id":"{{defeatTeamId}}"}
+}
+
+tests {
+  test("201 solo battle started", () => {
+    expect(res.getStatus()).to.equal(201);
+    var b = res.getBody();
+    expect(b.team).to.have.lengthOf(1);
+    bru.setVar("defeatEncounterId", b.encounter_id);
+    bru.setVar("defeatRounds", 0);
+  });
+}
