@@ -1,6 +1,6 @@
 # Acceptance criteria
 
-One section per user story in scope (red stories, US-05 and US-25, and the implemented green stories). Each criterion is written in **Given / When / Then** and lists the tests that verify it. Plan: [docs/plan/12-docs-delivery.md](../plan/12-docs-delivery.md) (DOC-1).
+One section per user story in scope (all 18 mandatory red stories, both yellow stories `US-05` and `US-25`, and 5 implemented optional green stories). Each criterion is written in **Given / When / Then** and lists the automated tests that verify it.
 
 Test references:
 

@@ -1,8 +1,7 @@
 # Monster Tamers — API tests (Bruno)
 
-Component, integration, end-to-end and access-security tests of
-[docs/plan/10-testing.md](../../plan/10-testing.md) (`TEST-1`, `TEST-2`, `TEST-5`).
-The exported JSON (Postman v2.1, deliverable — 10 files including `access.postman_collection.json`)
+Component, integration, end-to-end (controlled victory and defeat), and access-security API suites.
+The exported JSON (Bruno/Postman v2.1 compatible — 10 files including `access.postman_collection.json`)
 is in [`../json/`](../json/).
 
 ## Running the API tests

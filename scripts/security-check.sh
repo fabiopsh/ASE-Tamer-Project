@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Self-attack checklist of SEC-1 (docs/plan/11-ci-security.md) against the running stack.
+# Self-attack security checklist against the running stack.
 # Every check is an attack that must FAIL against our system; the script prints PASS when it does.
 #
 #   docker compose up -d --build --wait          # normal compose: the brute-force check needs the real rate limit

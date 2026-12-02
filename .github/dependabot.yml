@@ -1,11 +1,13 @@
 # Automated dependency updates (CI-4).
-# Grouped weekly PRs with major breaking bumps ignored (Java 21 LTS, TypeScript 6, Actions majors).
+# Grouped weekly PRs with a 7-day cooldown and major breaking bumps ignored (Java 21 LTS, TypeScript 6, Actions majors).
 version: 2
 updates:
   - package-ecosystem: "maven"
     directory: "/backend"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 2
     groups:
       backend-dependencies:
@@ -20,6 +22,8 @@ updates:
     directory: "/frontend"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 2
     groups:
       frontend-dependencies:
@@ -34,6 +38,8 @@ updates:
     directory: "/docs/tests/bruno"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 1
     groups:
       bruno-dependencies:
@@ -48,6 +54,8 @@ updates:
     directory: "/scripts/openapi"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 1
     groups:
       openapi-tools:
@@ -62,6 +70,8 @@ updates:
     directory: "/docs/locust"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 1
     groups:
       locust-dependencies:
@@ -76,6 +86,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 1
     groups:
       actions:
@@ -100,6 +112,8 @@ updates:
       - "/backend/history"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 7
     open-pull-requests-limit: 2
     groups:
       docker-base-images:

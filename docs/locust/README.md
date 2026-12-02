@@ -1,7 +1,6 @@
 # Performance tests (Locust)
 
-TEST-3 of [docs/plan/10-testing.md](../plan/10-testing.md). Locust drives the **gateway only**
-(`https://localhost:8443`), as the requirements ask.
+Locust performance test suite driving the **gateway only** (`https://localhost:8443`).
 
 ## Running
 

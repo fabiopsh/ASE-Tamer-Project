@@ -21,7 +21,7 @@ target/
 node_modules/
 *.iml
 
-# Local secrets and test material (never commit, see docs/plan/02-infrastructure.md INFRA-4)
+# Local secrets and test material (never commit)
 .env
 .test-secrets/
 docs/tests/bruno/.env

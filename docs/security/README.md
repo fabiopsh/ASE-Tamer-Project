@@ -1,125 +1,88 @@
-# Security analysis and self-attack
+# Security Analysis & Verification Summary
 
-CI-2, CI-3, CI-4 and SEC-1 of [docs/plan/11-ci-security.md](../plan/11-ci-security.md). The CI runs
-Semgrep, Trivy, policy-sync (`scripts/check-policy-sync.sh`), access-security regression (`TEST-5` /
-`CI-3`) and audit-log verification on every push and pull request
-([.github/workflows/ci.yml](../../.github/workflows/ci.yml)), while `.github/dependabot.yml`
-automates dependency updates (`CI-4`).
+Automated security gates run on every push and pull request in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) (copied to [`docs/ci/ci.yml`](../ci/ci.yml)), alongside weekly grouped dependency updates via [`.github/dependabot.yml`](../../.github/dependabot.yml).
 
-The threat model (data flow diagram, STRIDE threats with their control, test and status, rated
-gaps) is [THREAT_MODEL.md](../../THREAT_MODEL.md) in the repository root (SEC-2). The audit log
-of the gateway and auth (SEC-3, SEC-4) is checked on the running stack by
-`scripts/check-audit-log.sh [gateway-url] [ca-file]`, also run by the CI `compose-smoke` job.
+- **Threat model (STRIDE, DFD, trust boundaries, rated risks):** [`THREAT_MODEL.md`](../../THREAT_MODEL.md)
+- **Canonical access policy (52 rules, enforced at gateway and services):** [`backend/security/access-policy.json`](../../backend/security/access-policy.json)
+- **Active Trivy exceptions:** **0** ([`.trivyignore`](../../.trivyignore) is empty)
 
-## Running the scans locally
+---
+
+## Latest CI Verification (02/12/2026 — GitHub Actions Run `46861951783`)
+
+All 8 CI jobs passed on branch `main`:
+
+| Job | Tool / Command | Result |
+|---|---|---|
+| `SAST (Semgrep)` | `semgrep/semgrep:1.182.0` (`p/java`, `p/typescript`, `p/react`, `p/dockerfile`, `p/secrets`, `p/owasp-top-ten`) | **0 ERROR** findings |
+| `Dependencies (Trivy fs)` | `aquasec/trivy:0.76.0 fs --offline-scan --severity CRITICAL,HIGH --ignore-unfixed` | **0 CRITICAL, 0 HIGH** |
+| `Images (Trivy image)` | `aquasec/trivy:0.76.0 image --severity CRITICAL,HIGH --ignore-unfixed` across all 15 built images | **0 CRITICAL, 0 HIGH** (0 exceptions) |
+| `Misconfigurations (Trivy config)` | `aquasec/trivy:0.76.0 config --severity CRITICAL,HIGH .` | **0 CRITICAL, 0 HIGH** |
+| `Workflow copy & policy sync` | `diff -u .github/workflows/ci.yml docs/ci/ci.yml` + `scripts/check-policy-sync.sh` | **52 rules verified** |
+| `Backend build and tests` | `mvn -B -f backend/pom.xml verify` | **276 / 276 JUnit** |
+| `Frontend lint, tests and build` | `tsc -b`, `eslint .`, `vitest run`, `vite build` | **16 / 16 Vitest**, 0 prod `npm audit` vulns |
+| `Compose smoke, API & security` | Bruno (`component`, `integration`, `e2e`, `access`), `check-audit-log.sh`, `security-check.sh` | **416 / 416 Bruno**, **18 / 18 audit**, **47 / 47 self-attack** |
+
+---
+
+## Reproducing Security Checks Locally
 
 ```bash
-# SAST (Semgrep), same rule sets as the CI
+# 1. Policy & CI sync
+scripts/check-policy-sync.sh
+diff -u .github/workflows/ci.yml docs/ci/ci.yml
+
+# 2. SAST (Semgrep)
 docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.182.0 semgrep scan --metrics=off \
   --config p/java --config p/typescript --config p/react --config p/dockerfile \
   --config p/secrets --config p/owasp-top-ten
 
-# Dependencies (Trivy fs): resolve the Maven dependencies first, then scan offline
+# 3. Dependency vulnerabilities (Trivy fs, offline after resolving Maven deps)
 mvn -B -q -f backend/pom.xml dependency:resolve
 docker run --rm -v "$HOME/.m2:/root/.m2:ro" -v "$PWD:/src" -w /src aquasec/trivy:0.76.0 \
   fs --offline-scan --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --ignorefile .trivyignore .
 
-# Images (Trivy image), after docker compose build
-for image in $(docker compose config --images | sort -u); do
-  docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.0 \
-    image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed "$image"
-done
+# 4. Container images (Trivy image, after docker compose build)
+scripts/scan-images.sh
 
-# Misconfigurations (Trivy config)
+# 5. Infrastructure misconfigurations (Trivy config)
 docker run --rm -v "$PWD:/src" -w /src aquasec/trivy:0.76.0 config --severity CRITICAL,HIGH .
 
-# Self-attack (SEC-1) against the normal stack (without docker-compose.test.yml: real rate limit)
-docker compose up -d --build --wait && scripts/export-ca.sh && scripts/security-check.sh
+# 6. Audit log & self-attack against the running stack
+#    (use plain docker-compose.yml without test override to also trigger real 429 rate limits)
+docker compose up -d --build --wait && scripts/export-ca.sh
+scripts/check-audit-log.sh https://localhost:8443 tamer-ca.crt
+scripts/security-check.sh https://localhost:8443 tamer-ca.crt
 ```
 
-On Docker Desktop give the VM at least 6 GB of memory: the build of six Quarkus services plus the
-running stack does not fit in 4 GB.
+---
 
-## Triage — 09/11/2026
+## Vulnerability & Static Analysis Triage History
 
-### Semgrep
+### Semgrep SAST
 
-| Finding | Where | Decision |
+| Finding | Location | Resolution |
 |---|---|---|
-| `request-host-used` (WARNING) | `gateway/snippets/proxy.conf` | **Fixed**: the gateway now sends `Host: <service name>` instead of forwarding the client's `Host` header |
-| `dynamic-proxy-host` (WARNING) | `gateway/snippets/proxy.conf` | False positive, `# nosemgrep`: `$upstream_host` is always a literal set by the `location`, never request data |
-| `cors-misconfiguration` (WARNING) | `frontend/mock/server.mjs` | False positive, `// nosemgrep`: dev-only mock, the origin is echoed only after an allow-list check |
-| `github-actions-mutable-action-tag` (WARNING ×16) | `.github/workflows/ci.yml` | **Fixed**: actions pinned to commit SHAs |
+| `request-host-used` (WARNING) | `gateway/snippets/proxy.conf` | **Fixed:** gateway sends explicit `Host: $upstream_host` instead of client `Host`. |
+| `github-actions-mutable-action-tag` (WARNING ×16) | `.github/workflows/ci.yml` | **Fixed:** every GitHub Action pinned to an immutable commit SHA. |
+| `dynamic-proxy-host` (WARNING) | `gateway/snippets/proxy.conf` | **Documented false positive (`# nosemgrep`):** `$upstream_host` is a static literal per `location`, never user input. |
+| `cors-misconfiguration` (WARNING) | `frontend/mock/server.mjs` | **Documented false positive (`// nosemgrep`):** local dev mock only; echoes `Origin` strictly after allow-list check. |
 
-No ERROR findings.
+### Trivy (Dependencies, Images, Config)
 
-### Trivy
-
-| Finding | Where | Decision |
+| Finding | Scope | Resolution |
 |---|---|---|
-| Jackson core/databind 2.22.2: CVE-2026-89407, -89425, -91776, -91777 (HIGH) | the six service images (from the Quarkus 3.39.5 BOM) | **Fixed**: `jackson-bom` 2.22.4 imported before the Quarkus BOM in `backend/pom.xml` |
-| Alpine packages (brotli CRITICAL, curl, expat, musl, zlib HIGH) | `tamer/gateway` (base image built on Alpine 3.24.2) | **Fixed**: `apk upgrade --no-cache` in `gateway/Dockerfile` |
-| Go stdlib CVEs in `/usr/local/bin/gosu` (1 CRITICAL, 25 HIGH) | `postgres:17.11-alpine3.24` | **Fixed**: own image `infra/postgres` without `gosu`. The entrypoint uses it only when started as root; our databases start as `70:70` |
-| DS-0002 no `USER` (HIGH) | `gateway/Dockerfile` | **Fixed**: explicit `USER 101` (the base image user) |
-| DS-0031 secret in `ENV` (CRITICAL) | `gateway/Dockerfile` | False positive on the name `AUTH_RATE_*`: renamed `LOGIN_RATE_LIMIT` / `LOGIN_RATE_BURST` |
-| Trivy fs: Maven Central `429 Too Many Requests` | `backend/pom.xml` | Not a vulnerability: Trivy downloaded every parent pom. Now it reads `~/.m2` with `--offline-scan` |
+| Jackson `2.22.2` CVEs (`CVE-2026-89407`, `-89425`, `-91776`, `-91777`, HIGH) | All 6 backend services | **Fixed:** imported `jackson-bom:2.22.4` before `quarkus-bom` in `backend/pom.xml`. |
+| Go stdlib CVEs in `/usr/local/bin/gosu` (1 CRITICAL, 25 HIGH) | `postgres:17.11-alpine3.24` | **Fixed:** custom `infra/postgres/Dockerfile` removes `gosu` (containers start directly as uid/gid `70:70`) and applies `apk upgrade --no-cache`. |
+| `DS-0002` missing `USER` (HIGH), `DS-0031` env name false positive (CRITICAL) | `gateway/Dockerfile` | **Fixed:** explicit `USER 101` and renamed rate-limit variables to `LOGIN_RATE_LIMIT` / `LOGIN_RATE_BURST`. |
+| UBI9 runtime OS packages (`expat`, `libxml2`, `python3`, `util-linux`, 13 HIGH) | All 6 backend images | **Fixed:** `microdnf -y update --nodocs && microdnf clean all` in runtime stage. |
+| UBI9 `krb5-libs 1.21.1-10.el9_8.1` (14 HIGH, unreachable KDC/kadmind) | All 6 backend images | **Resolved upstream:** temporarily ignored until `2026-11-30`; upstream UBI9 shipped the fix, verified clean in CI (`01/12/2026`), and `.trivyignore` cleared to **0 entries**. |
+| `nginx 1.30.6-r1` (`CVE-2026-113425`, `-121810`, `-123007`, `-123633`, `-118899`, `-123634`, 4 CRITICAL / 2 HIGH) | `gateway/Dockerfile`, `frontend/Dockerfile` | **Fixed (`02/12/2026`):** upgraded base image to `nginxinc/nginx-unprivileged:1.31.7-alpine3.24` + `apk upgrade --no-cache`; verified **0 CRITICAL, 0 HIGH** in CI run `46861951783`. |
 
-### Trivy — 13/11/2026
+---
 
-The image scan failed on `main` with 27 HIGH findings in each of the six service images. They are
-RHEL 9 packages of the base image `ubi9/openjdk-21-runtime:1.24`, whose fixes were published after
-the last build of the base image (10/11/2026).
+## Runtime Security Verification
 
-| Finding | Where | Decision |
-|---|---|---|
-| expat, libxml2, python3, python3-libs, libblkid, libmount, libsmartcols, libuuid (13 HIGH) | the six service images | **Fixed**: `microdnf -y update` in the runtime stage of every service Dockerfile |
-| krb5-libs 1.21.1-10.el9_8.1: CVE-2026-107364, -112315 … -112323, -118380, -119079, -71199, -71200 (14 HIGH) | the six service images | **Accepted until 30/11/2026** in `.trivyignore`. The fix (`el9_9.2`) is only in the subscription RHEL repositories, not in the public UBI ones, so the update cannot install it. The package cannot be removed (libcurl, cyrus-sasl and cups-libs link it). Every CVE is in the KDC or kadmind, Kerberos server daemons not present in the images, or in Kerberos authentication, which no service uses. The entries expire so that the CI checks again |
-
-`.trivyignore` holds only the krb5-libs entries above.
-
-## Self-attack and P2 verification — 27/11/2026
-
-### Self-attack (`scripts/security-check.sh`, SEC-1)
-
-`scripts/security-check.sh` runs the plan's attack checklist against the gateway (`https://localhost:8443`)
-and prints PASS/FAIL per check. Executed on **27/11/2026** against the complete P2 stack:
-
-- **Result: 47/47 passed, 0 failed** (1 expected warning when run against the `docker-compose.test.yml` override because the override raises the auth rate limit for Locust/Bruno; real rate limits on both `/api/auth/*` and `/api/` are active in `docker-compose.yml`).
-- **Covered vectors:**
-  - SQL injection on auth and query parameters
-  - JWT attacks (`alg:none`, invalid signature, tampered payload, garbage token, missing token) — rejected at the gateway (`INFRA-9` `auth_request`) and independently by every service (`INFRA-10` `AccessPolicyFilter`)
-  - IDOR on foreign team, owned monster, run and encounter IDs (404, never 403)
-  - Direct `/internal/*` and `/q/*` access through the gateway (404)
-  - Forged battle outcomes and unexpected JSON fields (400)
-  - Concurrent battle actions and starter choices
-  - Oversized request body (`413 Payload Too Large`)
-  - XSS payload handling, `X-Content-Type-Options: nosniff` and HTTP `Content-Security-Policy` headers
-  - TLS 1.2+ enforcement (plain HTTP and legacy TLS refused, local CA verification, no trust-all)
-
-Expired tokens, wrong issuer/audience, refresh reuse detection, login backoff and internal replay
-are also covered by JUnit (`TokenVerificationTest`, `AuthorizeResourceTest`, `RefreshAndLogoutTest`,
-`LoginBackoffTest`, `AccessPolicyTest` across all 6 services) and Bruno (`access/` + `services/*/internal/`).
-
-### Audit log verification (`scripts/check-audit-log.sh`, SEC-3 & SEC-4)
-
-Executed on **27/11/2026** against the running P2 stack:
-
-- **Result: 18/18 passed, 0 failed.**
-- Verified that gateway audit lines populate `user == player_id` from the verified `X-Auth-Subject`
-  returned by `GET /internal/auth/authorize` (`INFRA-9`), that `auth` emits structured JSON audit
-  lines for `register`, `login`, `refresh` and `logout`, and that no passwords, tokens or secrets
-  appear in any log stream.
-
-### Access policy, hardening and dependencies (P2)
-
-- **Single access policy (`INFRA-10`):** `backend/security/access-policy.json` (52 rules) is kept in
-  sync across all 6 services (`scripts/check-policy-sync.sh`) and enforced by both the gateway
-  `auth_request` adapter and each service's `AccessPolicyFilter`.
-- **Access-security Bruno suite (`TEST-5` / `CI-3`):** `17/17` component + `17/17` integration passed.
-- **Database and container hardening (`INFRA-3`, `INFRA-4`):** PostgreSQL enforces `hostssl` in
-  `pg_hba.conf`, each service uses an isolated DB network, application containers run with
-  `read_only: true`, usernames are encrypted at rest with AES-256-GCM (`username-enc-key`) + HMAC
-  blind index (`AUTH-8`), and encounter history enforces PostgreSQL append-only triggers plus a
-  SHA-256 hash chain verified by `GET /api/history/verify` (`HI-2`).
-- **Frontend dependency audit:** `npm audit --omit=dev` reports **0 vulnerabilities**; automated
-  updates are configured in `.github/dependabot.yml` (`CI-4`).
+- **Self-attack (`scripts/security-check.sh`):** **47 / 47 passed, 0 failed** — SQL injection rejection (`400`/`404`, no leak), JWT forgery (`alg:none`, bad signature, modified `sub`, garbage, missing → `401`), cross-player IDOR (`404`), `/internal/*` and `/q/*` unrouted (`404`), forged battle payloads (`400`), concurrent action/starter races, oversized body (`413`), XSS escaping + `nosniff` + HTTP CSP headers, TLS 1.2+ enforcement, and per-IP rate limiting (`429` on production compose).
+- **Audit logs (`scripts/check-audit-log.sh`):** **18 / 18 passed, 0 failed** — structured JSON lines at `gateway` (`user == player_id` from verified `X-Auth-Subject`) and `auth` (`register`, `login`, `refresh`, `logout`, blind-indexed denied login), with zero passwords, tokens, plain usernames, or `Authorization` headers leaked.
+- **Access-security regression (`docs/tests/bruno/access/`):** **17 / 17 component** + **17 / 17 integration** passed, verifying 300 s JWT expiry, refresh rotation, reuse family revocation, independent session isolation, and idempotent logout.

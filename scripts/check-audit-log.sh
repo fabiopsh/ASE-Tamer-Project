@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Audit log check of SEC-3/SEC-4 (docs/plan/13-threat-model.md) against the running stack.
+# Audit log verification against the running stack (gateway + auth JSON audit streams).
 # Makes a few requests through the gateway, then reads the gateway and auth container logs and
 # checks that every request left one JSON line with the expected outcome and verified user
 # (INFRA-9 + P-28), that auth recorded login/register/refresh/logout events, and that no

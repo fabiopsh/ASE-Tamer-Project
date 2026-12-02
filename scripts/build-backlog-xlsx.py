@@ -2,7 +2,7 @@
    docs/backlog/acceptance_criteria.md: adds the columns Acceptance criteria, Dependencies, Implemented.
 
    pip install openpyxl==3.1.5
-   python3 scripts/build-backlog-xlsx.py docs/consegna/Monster_Tamers_Backlog.xlsx \
+   python3 scripts/build-backlog-xlsx.py engineering/course-materials/Monster_Tamers_Backlog_template.xlsx \
        docs/backlog/acceptance_criteria.md docs/backlog/Monster_Tamers_Backlog_completed.xlsx
 """
 import re

@@ -1,4 +1,4 @@
-# Monster Tamers - continuous integration (docs/plan/11-ci-security.md, CI-1, CI-2, CI-3).
+# Monster Tamers - continuous integration (build, tests, SAST, Trivy, access regression).
 # A copy of this file is kept in docs/ci/ci.yml (requirements): the docs-sync job checks they are identical.
 # Every action is pinned to a commit SHA (tag in the comment) and every tool image to a digest.
 name: CI

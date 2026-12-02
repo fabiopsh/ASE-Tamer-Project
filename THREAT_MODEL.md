@@ -1,6 +1,6 @@
 # Monster Tamers — Threat model
 
-SEC-2 of [docs/plan/13-threat-model.md](docs/plan/13-threat-model.md), from the Security Assessment lab (18/11/2026), updated for the completed Phase 2 final system (`main`, 27/11/2026). All planned P2 controls (`INFRA-3` `pg_hba.conf`, `INFRA-9`, `INFRA-10`, `AUTH-7`, `AUTH-8`, `HI-2`, `TEST-5`, `CI-3`, `CI-4`, `SEC-1`, `SEC-3`, `SEC-4`, Threat #22 rate limit, per-service DB network isolation, `read_only` containers) are implemented and verified.
+Threat model of the delivered Phase 2 system (`main`, verified 02/12/2026). All planned security controls (`pg_hba.conf` `hostssl`, gateway `auth_request`, canonical `access-policy.json`, 300 s JWTs with rotating refresh tokens and logout, AES-256-GCM username encryption + HMAC blind index, append-only SHA-256 history hash chain, access-security regression suite, Dependabot, entry-point JSON audit logs, `/api/` rate limiting, isolated per-service DB networks, `read_only` containers) are implemented and verified in CI.
 
 | Step | Section |
 |---|---|

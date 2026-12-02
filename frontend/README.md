@@ -2,9 +2,9 @@
 
 Web client of Monster Tamers (user story **US-28**). It talks only to the gateway over HTTPS and contains no
 business logic: it shows what the backend returns and sends the player's intents.
-Specification: [`docs/plan/09-frontend.md`](../docs/plan/09-frontend.md).
+Specification: [`engineering/architecture-decisions.md`](../engineering/architecture-decisions.md).
 
-Stack: Vite + React + TypeScript, `react-router-dom`, plain CSS, fonts self-hosted from npm (`@fontsource-variable/*`).
+Stack: Vite 8 + React 19 + TypeScript, `react-router-dom`, plain CSS, self-hosted Amber pixel fonts (OFL-derived).
 All versions are exact in `package.json`; `package-lock.json` is committed.
 
 The **Archivio d’ambra** reskin uses metric-compatible Amber pixel fonts derived from the bundled OFL sources.
@@ -56,8 +56,7 @@ The sections below are for development with hot reload.
 
 3. Accept the gateway's self-signed certificate **once**: open <https://localhost:8443/health> in the browser you will
    use, choose *Advanced → Proceed to localhost*, and check that the page answers. Without this step every API call
-   fails and the login page says *Cannot reach the game server*. (Alternative: trust the exported CA `tamer-ca.crt`,
-   see `docs/plan/02-infrastructure.md`.)
+   fails and the login page says *Cannot reach the game server*. (Alternative: trust the exported CA `tamer-ca.crt` via `scripts/export-ca.sh`.)
 
 4. Start the development server:
 
@@ -106,7 +105,7 @@ The mock implements: register, token (password grant), players/me, starters, mon
 abilities, elements, collection (current run and `run_id`), teams (CRUD and validate), encounters (the real stage
 table from `backend/encounters/seed/encounter_templates.json`), runs (current, list, detail, abandon, new run after a
 win), battles (start, current, actions) and history (list with `outcome` / `run_id` filters, detail). Battles use a
-small simulation with the formulas of `docs/plan/07-encounters.md` (abilities reduced to damage boost / reduction and
+small simulation with the formulas of [`engineering/architecture-decisions.md`](../engineering/architecture-decisions.md) (abilities reduced to damage boost / reduction and
 dodge, no seeded RNG) and return events, `last_round` and `result` with the same shape as the Java engine. Defeat and
 abandon reset the run (collection archived, teams removed, new starter pool), exactly as the real flow: you pick new
 starters afterwards. Every finished or abandoned battle is stored in the history; the demo account starts with two

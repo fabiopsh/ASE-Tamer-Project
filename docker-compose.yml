@@ -1,4 +1,4 @@
-# Monster Tamers - headless backend: gateway and six services (docs/plan/02-infrastructure.md, INFRA-6)
+# Monster Tamers - headless backend: gateway, six services, six isolated PostgreSQL 17 databases
 #   docker compose up --build        start everything (secrets generated on first start)
 #   docker compose down -v           stop and delete all data and secrets
 # Only the gateway publishes a port: https://localhost:8443
