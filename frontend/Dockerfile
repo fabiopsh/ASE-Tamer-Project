@@ -2,7 +2,7 @@
 # Independent of the backend: the browser calls the gateway (another origin) with CORS.
 #   docker compose -f docker-compose.frontend.yml up -d --build
 
-FROM node:22.20.0-alpine AS build
+FROM node:22.23.5-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
