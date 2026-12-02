@@ -30,12 +30,13 @@ Consolidated engineering reference for the delivered Phase 2 system (`main`). Pu
 
 ## 3. Battle Engine v2 Constants & Formulas
 
-- **Stat scaling:** `max_hp = round(base_hp * (1 + 0.08 * (level - 1)))`; `atk` and `def` use `0.06` per level; `spd` uses `0.04`. Stage bosses receive `BOSS_HP_MULTIPLIER = 1.25`.
-- **Damage:** `base = max(1, round(atk * (100 / (100 + def))))`, multiplied by elemental effectiveness (`1.5x` strong, `0.67x` weak, `1.0x` neutral across the 7-element matrix), ability modifiers, critical hit (`1.5x` at 10% base chance), and random variance (`0.90`–`1.10`) driven by `SplittableRandom` with a stored seed.
-- **Turn order:** `switch` resolves first; `flee` succeeds with probability `clamp(0.4 + 0.05 * (player_spd - wild_spd), 0.15, 0.90)` (always fails in boss battles); attacks order by effective speed.
-- **XP & leveling:** Victory grants `round(wild_level * 12 * rarity_mult * boss_mult)` XP (`rarity_mult`: common `1.0`, rare `1.3`, legendary `1.7`; `boss_mult`: `1.5` for bosses) to all team members; threshold per level is `20 * level` (cap level 50).
-- **Abilities (28 total):** All P1 stat/dodge modifiers plus all 7 P2 complex abilities (`heal`, `reflect`, `stun`, `revive`, `random_boost`, `copy_ability`, `invert_advantage`).
-- **Idle expiry & sweep:** Active battles live in memory inside `BattleRegistry` (256-stripe lock table) and expire after 30 minutes of inactivity. `EncounterSweepScheduler` runs every 60 seconds to expire idle battles, flush pending outbox completions, and resume pending run resets.
+- **Stat scaling (`StatCalculator` in `monsters`):** `effective(stat, level) = floor(base + growth * (level - 1))` for `level` in `1..50`.
+- **Battle HP (`HpCalculator`):** player monsters have `teamMaxHp = 2 * hp + 10`; wild monsters have `round(teamMaxHp * 1.5)`; stage bosses use `BOSS_HP_MULTIPLIER = 1.25` (`round(teamMaxHp * 1.25)`).
+- **Damage (`DamageCalculator`):** `max(1, round(atk^2 / (atk + def) * 0.6 * elem * var * boost * reduction))`, where `elem` is `1.5` (strong), `1.0` (neutral), or `0.67` (weak) across the 7-element cycle (`silence -> echo -> memory -> time -> chaos -> gravity -> dream -> silence`), and `var` is sampled in `[0.9, 1.1]` from `SplittableRandom` using the persisted battle seed.
+- **Turn order & flee (`FleeCalculator`):** `switch` resolves first; `flee` succeeds with probability `min(0.95, spd_active / (spd_active + spd_wild) + 0.25)` (disabled in boss battles); attacks order by effective speed.
+- **XP & leveling (`XpCalculator`, `Leveling`):** victory grants `round(10 * wild_level * rarity_mult)` XP (`common: 1.0`, `rare: 1.5`, `legendary: 2.0`) to every team member; XP required for next level is `15 * level` (cap level 50).
+- **Abilities (28 total):** all P1 modifiers (`damage_boost`, `damage_reduction`, `speed_boost`, `dodge`, `weaken`, `ignore_disadvantage`) plus all 7 P2 complex abilities (`heal`, `reflect`, `stun`, `revive`, `random_boost`, `copy_ability`, `invert_advantage`).
+- **Idle expiry & sweep:** active battles live in memory inside `BattleRegistry` (256-stripe lock table) and expire after 30 minutes of inactivity. `EncounterSweepScheduler` runs every 60 seconds to expire idle battles, flush pending outbox completions, and resume pending run resets.
 
 ## 4. Architectural Decision Log (`P-01`–`P-28`)
 
