@@ -10,7 +10,7 @@ Consolidated engineering reference for the delivered Phase 2 system (`main`). Pu
 | `players` | `players` (`player_id`, `display_name`, `avatar`, `current_run_id`, `starter_pool`, `starters_chosen`) | Player profile (`GET`/`PATCH /api/players/me`), persistent 10-species starter pool, pre-run state and run opening |
 | `monsters` | `monsters` (100 species), `abilities` (28), `elements` (7), `owned_monsters` (collection, level, XP, nickname, `archived_at`), `xp_grants`, `reward_grants` | Catalogue, public PNG sprites (`/images/monsters/{file}`), per-run active & archived collection, idempotent reward/XP grants |
 | `teams` | `teams` (max 5 per player), `team_members` (1–3 distinct active owned monsters, ordered slots) | Team CRUD and server-side ownership/active-status validation via batched calls to `monsters` |
-| `encounters` | `encounter_templates` (32 across 8 stages), `runs`, `battle_completions` (transactional outbox), in-memory `BattleRegistry` | Roguelike run progression, deterministic server-side battle engine v2, outbox delivery, `EncounterSweepScheduler`, end-of-run reset orchestration |
+| `encounters` | `encounter_templates` (32 across 8 stages), `runs`, `battle_completions` (transactional outbox), in-memory `BattleRegistry` | Roguelike run progression, deterministic server-side Battle Engine, outbox delivery, `EncounterSweepScheduler`, end-of-run reset orchestration |
 | `history` | `battle_records` (append-only `BEFORE UPDATE OR DELETE` trigger), `chain_heads` | Permanent battle records, per-player SHA-256 hash chain, `GET /api/history/verify` |
 
 ### Run Transition Ownership & History Decoupling
@@ -28,7 +28,7 @@ Consolidated engineering reference for the delivered Phase 2 system (`main`). Pu
 - **Pagination:** `page` (default `0`), `size` (default `20`, max `100`), envelope `{items, page, size, total}`.
 - **Authorization policy:** Single canonical [`backend/security/access-policy.json`](../backend/security/access-policy.json) (52 rules) packaged into all 6 services (verified verbatim by `scripts/check-policy-sync.sh`), enforced at both the Nginx gateway (`auth_request`) and each service's `AccessPolicyFilter`.
 
-## 3. Battle Engine v2 Constants & Formulas
+## 3. Battle Engine Constants & Formulas
 
 - **Stat scaling (`StatCalculator` in `monsters`):** `effective(stat, level) = floor(base + growth * (level - 1))` for `level` in `1..50`.
 - **Battle HP (`HpCalculator`):** player monsters have `teamMaxHp = 2 * hp + 10`; wild monsters have `round(teamMaxHp * 1.5)`; stage bosses use `BOSS_HP_MULTIPLIER = 1.25` (`round(teamMaxHp * 1.25)`).
@@ -50,7 +50,7 @@ Consolidated engineering reference for the delivered Phase 2 system (`main`). Pu
 | P-06 | TLS | HTTPS/TLS 1.2+ on every hop (client, gateway, inter-service, PostgreSQL) using a local CA. |
 | P-07 | Gateway port | `https://localhost:8443` bound to `127.0.0.1`. |
 | P-08 | Stages | All 8 stages (24 normal encounters + 8 bosses, 32 templates total). |
-| P-09 | Abilities | Full engine v2 implementing all 28 abilities server-side. |
+| P-09 | Abilities | Full Battle Engine implementing all 28 abilities server-side. |
 | P-10 | Flee & abandon | `flee` action in normal battles; `POST /api/runs/current/abandon` triggers full run reset. |
 | P-11 | Foreign resources | Cross-player resource lookups return `404 NOT_FOUND`, never `403`. |
 | P-12 | API test coverage | Bruno component suites for all 6 services + integration + controlled victory/defeat E2E + access-security matrix. |

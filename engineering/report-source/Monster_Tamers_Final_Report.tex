@@ -2,28 +2,27 @@
 %  Monster Tamers — Final Project Report
 %  Advanced Software Engineering (Lab) — University of Pisa, A.Y. 2026/27
 %  Compile from engineering/report-source/:
-%    tectonic -X compile Monster_Tamers_Final_Report.tex
+%    /opt/homebrew/bin/tectonic -X compile Monster_Tamers_Final_Report.tex
 %    mv Monster_Tamers_Final_Report.pdf ../../docs/Monster_Tamers_Final_Report.pdf
 % =====================================================================
-\documentclass[10pt,a4paper]{article}
+\documentclass[10.5pt,a4paper]{article}
 
 % ---------------------------------------------------------------------
 %  Packages
 % ---------------------------------------------------------------------
 \usepackage{fontspec}
 \usepackage[english]{babel}
-\usepackage[a4paper,top=2.1cm,bottom=2.1cm,left=2.1cm,right=2.1cm,headheight=14pt]{geometry}
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2.2cm,right=2.2cm,headheight=14pt]{geometry}
 \usepackage{microtype}
 \usepackage{amsmath}
 \usepackage{graphicx}
 \usepackage{float}
 \usepackage{xcolor}
-\usepackage{array,booktabs,tabularx,longtable}
+\usepackage{array,booktabs,tabularx}
 \usepackage{enumitem}
 \usepackage{titlesec}
 \usepackage{fancyhdr}
 \usepackage[font=small,labelfont=bf,labelsep=period]{caption}
-\usepackage{needspace}
 \usepackage{listings}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc,backgrounds}
@@ -31,52 +30,54 @@
 \usepackage[hidelinks]{hyperref}
 
 % ---------------------------------------------------------------------
-%  Academic Typography (Palatino / Helvetica / Latin Modern Mono)
+%  Classic Academic Typography (Latin Modern Roman + Mono, pure B&W text)
 % ---------------------------------------------------------------------
-\setmainfont{texgyrepagella}[
+\setmainfont{lmroman10-regular}[
   Extension      = .otf,
-  UprightFont    = *-regular,
-  BoldFont       = *-bold,
-  ItalicFont     = *-italic,
-  BoldItalicFont = *-bolditalic]
-\setsansfont{texgyreheros}[
+  BoldFont       = lmroman10-bold,
+  ItalicFont     = lmroman10-italic,
+  BoldItalicFont = lmroman10-bolditalic]
+\setsansfont{lmsans10-regular}[
   Extension      = .otf,
-  UprightFont    = *-regular,
-  BoldFont       = *-bold,
-  ItalicFont     = *-italic,
-  BoldItalicFont = *-bolditalic]
-\setmonofont{lmmono10-regular}[Extension=.otf, Scale=0.90]
-\usepackage{unicode-math}
-\setmathfont{texgyrepagella-math.otf}
+  BoldFont       = lmsans10-bold,
+  ItalicFont     = lmsans10-oblique]
+\setmonofont{lmmono10-regular}[Extension=.otf, Scale=0.88]
+
+\linespread{1.10}
 
 % ---------------------------------------------------------------------
-%  Restrained Academic Palette & Layout
+%  Colors: strictly B&W in text/headings; muted steel-blue ONLY in TikZ
 % ---------------------------------------------------------------------
-\definecolor{navy}{HTML}{1B365D}
-\definecolor{slate}{HTML}{4A5568}
-\definecolor{tint}{HTML}{F4F7FA}
-\definecolor{border}{HTML}{CBD5E1}
-\definecolor{okgreen}{HTML}{166534}
-\definecolor{warnamber}{HTML}{92400E}
+\definecolor{ink}{HTML}{111111}
+\definecolor{muted}{HTML}{555555}
+\definecolor{rulegray}{HTML}{BBBBBB}
+\definecolor{codebg}{HTML}{F7F7F7}
+\definecolor{codeborder}{HTML}{D6D6D6}
 
-\titleformat{\section}{\sffamily\large\bfseries\color{navy}}{\thesection.}{0.6em}{}[\vspace{2pt}\color{border}\titlerule]
-\titleformat{\subsection}{\sffamily\normalsize\bfseries\color{navy}}{\thesubsection}{0.55em}{}
-\titlespacing*{\section}{0pt}{2.0ex plus 0.8ex minus .2ex}{1.0ex plus .2ex}
-\titlespacing*{\subsection}{0pt}{1.3ex plus 0.5ex minus .2ex}{0.5ex plus .1ex}
+% Diagram-only accents
+\definecolor{diagblue}{HTML}{2B4C7E}
+\definecolor{diagfill}{HTML}{EEF3F9}
+\definecolor{diagtint}{HTML}{DCE6F2}
+
+% Pure black classic academic section headings
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection.}{0.55em}{}[\vspace{2pt}\color{ink}\rule{\linewidth}{0.5pt}]
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{2.2ex plus 0.8ex minus .2ex}{1.0ex plus .2ex}
+\titlespacing*{\subsection}{0pt}{1.5ex plus 0.5ex minus .2ex}{0.5ex plus .1ex}
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\sffamily\color{slate} Monster Tamers --- Final Project Report}
-\fancyhead[R]{\footnotesize\sffamily\color{slate} Group Fantastic 4 \textbar{} ASE Lab 2026/27}
-\fancyfoot[C]{\footnotesize\sffamily\thepage}
+\fancyhead[L]{\footnotesize\color{muted} Monster Tamers --- Final Project Report}
+\fancyhead[R]{\footnotesize\color{muted} Group Fantastic 4 \textbar{} ASE Lab 2026/27}
+\fancyfoot[C]{\footnotesize\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
-\renewcommand{\headrule}{\hbox to\headwidth{\color{border}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
 
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0.42em}
+\setlength{\parskip}{0.48em}
 \setlength{\emergencystretch}{3em}
-\setlist{itemsep=0.14em, topsep=0.22em, leftmargin=1.4em}
-\renewcommand{\arraystretch}{1.18}
+\setlist{itemsep=0.18em, topsep=0.25em, leftmargin=1.5em}
+\renewcommand{\arraystretch}{1.22}
 
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
@@ -85,14 +86,12 @@
 
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\ep}[1]{\texttt{#1}}
-\newcommand{\ok}[1]{\textcolor{okgreen}{\textbf{#1}}}
-\newcommand{\warn}[1]{\textcolor{warnamber}{\textbf{#1}}}
 
 \lstset{
-  basicstyle=\ttfamily\scriptsize,
-  backgroundcolor=\color{tint},
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
   frame=single,
-  rulecolor=\color{border},
+  rulecolor=\color{codeborder},
   breaklines=true,
   columns=flexible,
   aboveskip=0.5em,
@@ -102,35 +101,35 @@
 }
 
 % ---------------------------------------------------------------------
-%  TikZ Styles
+%  TikZ Styles (muted blue allowed in diagrams only)
 % ---------------------------------------------------------------------
 \tikzset{
   >=Stealth,
-  svc/.style={draw=navy, thick, rounded corners=2.5pt, fill=tint,
-              minimum width=2.05cm, minimum height=0.66cm,
+  svc/.style={draw=diagblue, thick, rounded corners=2.5pt, fill=diagfill,
+              minimum width=2.2cm, minimum height=0.68cm,
               font=\sffamily\scriptsize\bfseries, align=center},
-  gw/.style={draw=navy, very thick, rounded corners=2.5pt, fill=navy!10,
-             minimum width=2.25cm, minimum height=0.80cm,
+  gw/.style={draw=diagblue, very thick, rounded corners=2.5pt, fill=diagtint,
+             minimum width=2.4cm, minimum height=0.95cm,
              font=\sffamily\scriptsize\bfseries, align=center},
-  ext/.style={draw=slate, thick, rounded corners=2.5pt, fill=white,
-              minimum width=2.05cm, minimum height=0.68cm,
+  ext/.style={draw=muted, thick, rounded corners=2.5pt, fill=white,
+              minimum width=2.2cm, minimum height=0.72cm,
               font=\sffamily\scriptsize\bfseries, align=center},
-  db/.style={draw=slate, thick, cylinder, shape border rotate=90, aspect=0.22,
-             minimum width=1.45cm, minimum height=0.60cm, fill=white,
-             font=\sffamily\tiny, align=center},
-  tb/.style={draw=slate!70, thick, dashed, rounded corners=4pt, inner sep=6pt},
-  arr/.style={->, thick, draw=navy!85},
-  darr/.style={->, thick, densely dashed, draw=slate},
+  db/.style={draw=muted, thick, cylinder, shape border rotate=90, aspect=0.20,
+             minimum width=1.65cm, minimum height=0.58cm, fill=white,
+             font=\sffamily\scriptsize, align=center},
+  tb/.style={draw=muted!80, thick, dashed, rounded corners=4pt, inner sep=8pt},
+  arr/.style={->, thick, draw=diagblue},
+  darr/.style={->, thick, densely dashed, draw=muted},
 }
 
 \newcommand{\lifeline}[3]{%
-  \node[draw=navy, fill=tint, rounded corners=2pt, minimum width=1.75cm, minimum height=0.52cm,
+  \node[draw=diagblue, fill=diagfill, rounded corners=2pt, minimum width=2.1cm, minimum height=0.58cm,
         font=\sffamily\scriptsize\bfseries, align=center] at (#1,0) {#2};
-  \draw[slate!60, densely dashed] (#1,-0.26) -- (#1,#3);}
+  \draw[muted!70, densely dashed] (#1,-0.30) -- (#1,#3);}
 \newcommand{\smsg}[4]{%
-  \draw[arr] (#1,#3) -- node[above, font=\ttfamily\tiny, align=center, inner sep=1pt, fill=white]{#4} (#2,#3);}
+  \draw[arr] (#1,#3) -- node[above=1.5pt, font=\ttfamily\scriptsize, align=center, inner sep=1pt, fill=white]{#4} (#2,#3);}
 \newcommand{\srmsg}[4]{%
-  \draw[darr] (#1,#3) -- node[above, font=\sffamily\tiny, align=center, inner sep=1pt, fill=white]{#4} (#2,#3);}
+  \draw[darr] (#1,#3) -- node[above=1.5pt, font=\sffamily\scriptsize, align=center, inner sep=1pt, fill=white]{#4} (#2,#3);}
 
 \hypersetup{
   pdftitle={Monster Tamers --- Final Project Report},
@@ -143,34 +142,34 @@
 \thispagestyle{empty}
 
 % ---------------------------------------------------------------------
-%  Academic Paper Title Block + Section 1 (fits cleanly on Page 1)
+%  Academic Title Header + Abstract + Section 1 (Page 1)
 % ---------------------------------------------------------------------
 \begin{center}
-  {\footnotesize\sffamily\color{slate} UNIVERSITY OF PISA \quad$\cdot$\quad DEPARTMENT OF COMPUTER SCIENCE \quad$\cdot$\quad ADVANCED SOFTWARE ENGINEERING (LAB), A.Y. 2026/27}\\[0.55em]
-  {\LARGE\sffamily\bfseries\color{navy} Monster Tamers: Microservice Architecture, Security,\\and Verification Report}\\[0.55em]
-  {\normalsize\sffamily Group \textbf{Fantastic 4} \quad---\quad Final Delivery (\code{main}, December 2026)}\\[0.35em]
-  {\footnotesize\sffamily Repository: \url{https://github.com/fabiopsh/ASE-Tamer-Project} \quad$\cdot$\quad Instructor: Alessandro Bocci}
+  {\footnotesize\textsc{University of Pisa \quad$\cdot$\quad Department of Computer Science \quad$\cdot$\quad Advanced Software Engineering (Lab), A.Y.\ 2026/27}}\\[0.7em]
+  {\LARGE\bfseries Monster Tamers: Microservice Architecture, Security,\\and Verification Report}\\[0.65em]
+  {\normalsize Group \textbf{Fantastic 4} \quad---\quad Final Delivery (\code{main}, December 2026)}\\[0.35em]
+  {\small Repository: \url{https://github.com/fabiopsh/ASE-Tamer-Project} \quad$\cdot$\quad Instructor: Alessandro Bocci}
 \end{center}
-\vspace{0.2em}
-{\color{navy}\rule{\linewidth}{0.9pt}}
 \vspace{0.25em}
+\rule{\linewidth}{0.8pt}
+\vspace{0.3em}
 
-\noindent\textbf{\sffamily Abstract.}
-\emph{Monster Tamers} is a headless, roguelike monster-taming game implemented as six Quarkus~3.39.5 / Java~21 microservices behind an Nginx HTTPS API gateway, backed by six isolated PostgreSQL~17 databases and paired with a standalone React~19 / TypeScript web client. All gameplay rules, turn-by-turn combat resolution, rewards, and tamper-evident battle history are computed exclusively on the server. All 20 mandatory user stories (18 red, 2 yellow) and 5 optional green stories are implemented and verified by 276 backend JUnit/\code{@QuarkusTest} tests, 16 frontend Vitest tests, 416 Bruno API tests, Locust load testing (3,719 requests, 0.00\% failures), self-attack and audit-log suites (65/65 checks), and automated GitHub Actions security gates (Semgrep SAST with 0 findings; Trivy with 0 fixable CRITICAL/HIGH vulnerabilities across all 15 container images and 0 \code{.trivyignore} exceptions).
+\noindent\textbf{Abstract.}
+\emph{Monster Tamers} is a headless roguelike monster-taming game implemented as six Quarkus~3.39.5 / Java~21 microservices behind an Nginx HTTPS API gateway, backed by six isolated PostgreSQL~17 databases and paired with a standalone React~19 / TypeScript web client. All gameplay rules, turn-by-turn combat resolution, rewards, and tamper-evident battle history are computed exclusively on the server. All 20 mandatory user stories (18 red, 2 yellow) and 5 optional green stories are implemented and verified by 276 backend JUnit/\code{@QuarkusTest} tests, 16 frontend Vitest tests, 416 Bruno API tests, Locust load testing (3,719 requests, 0.00\% failures), self-attack and audit-log suites (65/65 checks), and automated GitHub Actions security gates (Semgrep SAST with 0 findings across 367 rules; Trivy with 0 fixable CRITICAL/HIGH vulnerabilities across all 15 container images and 0 \code{.trivyignore} exceptions).
 
 % =====================================================================
 \section{Group and Members}
 % =====================================================================
 
-Group \textbf{Fantastic 4} consists of four M.Sc.\ Computer Science students who worked as \textbf{full-stack engineers} across backend microservices, infrastructure, security controls, automated testing, and the React web client. Every member reviewed pull requests across boundaries so that architectural, security, and gameplay decisions remained consistent across the entire repository.
+Group \textbf{Fantastic 4} comprises four M.Sc.\ Computer Science students who collaborated as \textbf{full-stack engineers} across backend microservices, infrastructure, security controls, automated testing, and the React web client. Cross-service code reviews kept the architecture, API contracts, security policy, and tests consistent across the entire repository.
 
 \begin{table}[H]
 \centering
-\caption{Team composition and cross-cutting responsibilities.}
-\footnotesize
-\begin{tabularx}{\linewidth}{@{}L{3.5cm}L{4.7cm}L{1.8cm}Y@{}}
+\caption{Team members and full-stack responsibilities.}
+\small
+\begin{tabularx}{\linewidth}{@{}L{3.5cm}L{4.9cm}L{1.8cm}Y@{}}
 \toprule
-\textbf{Member} & \textbf{Institutional / Contact Email} & \textbf{Role} & \textbf{Primary Areas Contributed (Full-Stack)} \\
+\textbf{Member} & \textbf{Email} & \textbf{Role} & \textbf{Primary Areas Contributed} \\
 \midrule
 Giacomo Cesaretti  & \code{giacomocesaretti03@gmail.com}     & Full-stack & Backend services, API design, Bruno suites, frontend UI, integration \\
 Federico Lombardi  & \code{f.lombardi26@studenti.unipi.it}   & Full-stack & Backend services, battle engine, OpenAPI contracts, frontend UI, testing \\
@@ -180,96 +179,93 @@ Francesco Polperio & \code{f.polperio@studenti.unipi.it}     & Full-stack & Back
 \end{tabularx}
 \end{table}
 
-\textbf{Collaboration and Consistency Practices.}
-All work was integrated onto branch \code{main} through a shared CI pipeline (\code{.github/workflows/ci.yml}, mirrored in \code{docs/ci/ci.yml}). Every change was required to keep the canonical authorization policy (\code{backend/security/access-policy.json}), the OpenAPI contracts (\code{docs/openapi/}), the Bruno collections and Postman-compatible JSON exports (\code{docs/tests/}), and the completed backlog (\code{docs/backlog/}) synchronized. All operational commands for reproducing the deployment, tests, and security scans live in the root \code{README.md}.
+\textbf{Integration and Consistency Practices.}
+All changes were merged to branch \code{main} through the shared CI pipeline (\code{.github/workflows/ci.yml}, copied to \code{docs/ci/ci.yml}). Automated gates ensure that the canonical authorization policy (\code{backend/security/access-policy.json}), OpenAPI specifications (\code{docs/openapi/}), Bruno collections and Postman-compatible JSON exports (\code{docs/tests/}), and the completed backlog (\code{docs/backlog/}) describe the exact same system. Operational execution and test commands are documented in the root \code{README.md}.
 
 \clearpage
 % =====================================================================
 \section{Monsters Overview}
 % =====================================================================
 
-The game catalogue is owned by the \code{monsters} microservice and seeded automatically at startup from \code{backend/monsters/seed/} via Flyway migrations. It defines \textbf{100 distinct monster species}, \textbf{7 elements}, \textbf{3 rarity tiers}, \textbf{28 abilities}, and \textbf{100 pixel-art PNG sprites} served publicly at \ep{GET /images/monsters/\{file\}}.
+The game catalogue is owned by the \code{monsters} microservice and seeded automatically on startup from \code{backend/monsters/seed/} via Flyway migrations. It defines \textbf{100 monster species}, \textbf{7 elements}, \textbf{3 rarity tiers}, \textbf{28 abilities}, and \textbf{100 pixel-art PNG sprites} served publicly at \ep{GET /images/monsters/\{file\}}.
 
-\subsection{Species Distribution, Elements, and Sprites}
+\subsection{Species Distribution, Elemental Wheel, and Sprites}
 
-Species are partitioned across seven thematic elements arranged in a single directed effectiveness cycle (Figure~\ref{fig:elements}) and three rarity tiers (Table~\ref{tab:monsters-dist}). Each stage boss species (8 total: \emph{Loomwidow}, \emph{Frostveil}, \emph{Nebulynx}, \emph{Choraleth}, \emph{Chronarch}, \emph{Morpheon}, \emph{Quietus}, and \emph{Omnivoid}) is excluded from normal wild pools so that boss monsters can be obtained only by defeating their stage boss encounter.
+Species belong to seven thematic elements arranged in a single directed effectiveness cycle (Figure~\ref{fig:elements}) and three rarity tiers (Table~\ref{tab:monsters-dist}). The eight stage boss species (\emph{Loomwidow}, \emph{Frostveil}, \emph{Nebulynx}, \emph{Choraleth}, \emph{Chronarch}, \emph{Morpheon}, \emph{Quietus}, and \emph{Omnivoid}) are excluded from normal wild pools so each boss can be obtained only by defeating its stage encounter.
 
 \begin{figure}[H]
 \centering
-\begin{minipage}[c]{0.47\linewidth}
-\centering
-\begin{tikzpicture}[scale=0.88]
-  \def\R{1.85}
+\begin{tikzpicture}
+  \def\R{2.35}
   \foreach \i/\lbl/\cnt in {
     0/Silence/15, 1/Echo/15, 2/Memory/16, 3/Time/15,
     4/Chaos/8, 5/Gravity/15, 6/Dream/16
   }{
     \pgfmathsetmacro{\ang}{90 - \i*360/7}
-    \node[draw=navy, thick, rounded corners=3pt, fill=tint,
-          minimum width=1.45cm, minimum height=0.52cm,
+    \node[draw=diagblue, thick, rounded corners=3pt, fill=diagfill,
+          minimum width=1.65cm, minimum height=0.62cm,
           font=\sffamily\scriptsize\bfseries, align=center]
-      (e\i) at (\ang:\R) {\lbl\\[-1pt]\tiny\normalfont(\cnt)};
+      (e\i) at (\ang:\R) {\lbl\\[-1pt]\normalfont\scriptsize(\cnt\ species)};
   }
   \foreach \i [evaluate=\i as \j using {int(mod(\i+1,7))}] in {0,...,6}{
     \draw[arr, bend left=16] (e\i) to (e\j);
   }
-  \node[font=\sffamily\tiny, align=center, text=slate] at (0,0) {Strong: $1.5\times$\\Weak: $0.67\times$\\Other: $1.0\times$};
+  \node[font=\sffamily\scriptsize, align=center, text=ink] at (0,0)
+    {\textbf{Effectiveness}\\Strong: $1.5\times$\\Weak: $0.67\times$\\Other: $1.0\times$};
 \end{tikzpicture}
-\caption{Seven-element cyclic effectiveness chart and species counts per element.}
+\caption{Seven-element cyclic effectiveness chart and species distribution across elements.}
 \label{fig:elements}
-\end{minipage}\hfill
-\begin{minipage}[c]{0.50\linewidth}
-\centering
-\captionof{table}{Monster catalogue breakdown by rarity tier and progression role.}
-\label{tab:monsters-dist}
-\footnotesize
-\begin{tabularx}{\linewidth}{@{}L{1.8cm}R{0.9cm}R{1.2cm}Y@{}}
-\toprule
-\textbf{Rarity} & \textbf{Species} & \textbf{XP Mult.} & \textbf{Availability in Gameplay} \\
-\midrule
-Common    & 60 & $1.0\times$ & Starter pool (10 drawn per run) and stages~1--8 wild encounters \\
-Rare      & 30 & $1.5\times$ & Stages~1--3 bosses (\emph{Loomwidow}, \emph{Frostveil}, \emph{Nebulynx}) and stages~2--8 wild encounters \\
-Legendary & 10 & $2.0\times$ & Stages~4--8 bosses (\emph{Choraleth} to \emph{Omnivoid}) and late-stage encounters \\
-\midrule
-\textbf{Total} & \textbf{100} & --- & Served via \ep{/api/monsters} + public PNGs (\ep{/images/\allowbreak monsters/001..100.png}) \\
-\bottomrule
-\end{tabularx}
-\end{minipage}
 \end{figure}
-
-\subsection{Attributes, Level Scaling, and Abilities}
-
-Every species specifies four base attributes (\code{base\_hp}, \code{base\_attack}, \code{base\_defense}, \code{base\_speed}) and four decimal per-level growth rates (\code{growth\_*}), plus one innate ability and flavour text. Only \code{monsters} (\code{StatCalculator}) computes effective statistics for a given level $\ell \in [1, 50]$:
-\[
-  \text{effective}(\text{base}, \text{growth}, \ell) = \left\lfloor \text{base} + \text{growth} \cdot (\ell - 1) \right\rfloor.
-\]
-Owned instances start at level~1 (for chosen starters) or at the defeated wild/boss monster's level, earn XP on victories, and require $15\ell$ XP to advance from level $\ell$ to $\ell + 1$ (capped at level~50, \code{Leveling}).
-
-All \textbf{28 abilities} are active in Battle Engine~v2 (\code{AbilityEngine}), spanning both passive numeric modifiers and stateful turn effects (Table~\ref{tab:abilities}).
 
 \begin{table}[H]
 \centering
-\caption{Summary of the 28 monster abilities implemented server-side in Battle Engine v2.}
-\label{tab:abilities}
-\footnotesize
-\begin{tabularx}{\linewidth}{@{}L{2.8cm}C{1.0cm}L{3.9cm}Y@{}}
+\caption{Monster catalogue breakdown by rarity tier, XP multiplier, and gameplay availability.}
+\label{tab:monsters-dist}
+\small
+\begin{tabularx}{\linewidth}{@{}L{2.2cm}R{1.4cm}R{1.6cm}Y@{}}
 \toprule
-\textbf{Effect Type} & \textbf{Count} & \textbf{Representative Abilities} & \textbf{Server-Side Combat Effect} \\
+\textbf{Rarity} & \textbf{Species} & \textbf{XP Mult.} & \textbf{Availability in Gameplay} \\
 \midrule
-\code{damage\_boost}         & 5 & Opening Strike, Resonance, Wild Surge & Scales outgoing attack damage (first-hit, conditional, or flat boost) \\
-\code{damage\_reduction}     & 4 & Thick Hide, Stubborn, Event Horizon   & Reduces incoming attack damage by a fixed fraction \\
-\code{dodge}                 & 3 & Quick Reflexes, Lucid Shift, Unseen   & Deterministic seeded probability to evade an incoming strike \\
-\code{speed\_boost}          & 2 & Momentum, Haste                       & Raises effective speed for turn order and flee probability \\
-\code{weaken}                & 2 & Muffle, Absolute Quiet                & Reduces the opposing combatant's effective attack \\
-\code{ignore\_disadvantage}  & 1 & Imprint                               & Upgrades elemental disadvantage ($0.67\times$) to neutral ($1.0\times$) \\
+Common    & 60 & $1.0\times$ & Starter pool (10 common species drawn per run) and stages~1--8 wild encounters \\
+Rare      & 30 & $1.5\times$ & Stages~1--3 bosses (\emph{Loomwidow}, \emph{Frostveil}, \emph{Nebulynx}) and stages~2--8 wild encounters \\
+Legendary & 10 & $2.0\times$ & Stages~4--8 bosses (\emph{Choraleth} through \emph{Omnivoid}) and late-stage encounters \\
 \midrule
-\code{heal}                  & 2 & Second Wind, Rewind                   & Restores HP once or conditionally during combat \\
-\code{reflect}               & 3 & Spiteful Thorns, Feedback, Endless Chorus & Deals counter-damage back to the attacker upon taking a hit \\
-\code{stun}                  & 2 & Lullaby, Dreamweaver                  & Seeded chance to skip the opponent's next turn action \\
-\code{revive}                & 1 & Hourglass Reversal                    & Once per battle, prevents knockout and restores partial HP \\
-\code{random\_boost}         & 1 & Entropy                               & Applies a seeded per-turn random damage multiplier \\
-\code{copy\_ability}         & 1 & Eternal Archive                       & Copies the opponent's active ability for the encounter \\
-\code{invert\_advantage}     & 1 & Paradox Engine                        & Swaps elemental strong ($1.5\times$) and weak ($0.67\times$) multipliers \\
+\textbf{Total} & \textbf{100} & --- & Catalogue via \ep{GET /api/monsters}; public sprites at \ep{/images/monsters/001.png}--\ep{100.png} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Attributes, Level Scaling, and Abilities}
+
+Each species specifies four base statistics (\code{base\_hp}, \code{base\_attack}, \code{base\_defense}, \code{base\_speed}), four decimal per-level growth rates (\code{growth\_*}), an innate ability, and descriptive flavour text. Only \code{monsters} (\code{StatCalculator}) computes effective statistics for a level $\ell \in [1, 50]$:
+\[
+  \text{effective}(\text{base}, \text{growth}, \ell) = \left\lfloor \text{base} + \text{growth} \cdot (\ell - 1) \right\rfloor.
+\]
+Owned monsters start at level~1 (starters) or at the defeated wild/boss monster's level, earn XP on victories, and advance from level $\ell$ to $\ell + 1$ upon reaching $15\ell$ XP (capped at level~50, \code{Leveling}). All \textbf{28 abilities} are resolved server-side in the Battle Engine (\code{AbilityEngine}), covering both passive modifiers and stateful turn effects (Table~\ref{tab:abilities}).
+
+\begin{table}[H]
+\centering
+\caption{The 28 monster abilities implemented server-side in the Battle Engine.}
+\label{tab:abilities}
+\small
+\begin{tabularx}{\linewidth}{@{}L{3.1cm}C{1.0cm}L{4.2cm}Y@{}}
+\toprule
+\textbf{Effect Type} & \textbf{Count} & \textbf{Representative Abilities} & \textbf{Server-Side Combat Behavior} \\
+\midrule
+\code{damage\_boost}         & 5 & Opening Strike, Resonance, Wild Surge     & Scales outgoing attack damage (first-hit, conditional, or flat boost) \\
+\code{damage\_reduction}     & 4 & Thick Hide, Stubborn, Event Horizon       & Reduces incoming attack damage by a fixed fraction \\
+\code{dodge}                 & 3 & Quick Reflexes, Lucid Shift, Unseen       & Seeded deterministic chance to evade an incoming strike \\
+\code{speed\_boost}          & 2 & Momentum, Haste                           & Raises effective speed for turn order and flee probability \\
+\code{weaken}                & 2 & Muffle, Absolute Quiet                    & Lowers the opposing combatant's effective attack \\
+\code{ignore\_disadvantage}  & 1 & Imprint                                   & Upgrades elemental disadvantage ($0.67\times$) to neutral ($1.0\times$) \\
+\midrule
+\code{heal}                  & 2 & Second Wind, Rewind                       & Restores HP once or conditionally during combat \\
+\code{reflect}               & 3 & Spiteful Thorns, Feedback, Endless Chorus & Deals counter-damage back to the attacker on hit \\
+\code{stun}                  & 2 & Lullaby, Dreamweaver                      & Seeded chance to skip the opponent's next turn \\
+\code{revive}                & 1 & Hourglass Reversal                        & Once per battle, prevents knockout and restores partial HP \\
+\code{random\_boost}         & 1 & Entropy                                   & Applies a seeded per-turn random damage multiplier \\
+\code{copy\_ability}         & 1 & Eternal Archive                           & Copies the opponent's active ability for the encounter \\
+\code{invert\_advantage}     & 1 & Paradox Engine                            & Swaps elemental strong ($1.5\times$) and weak ($0.67\times$) multipliers \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -278,69 +274,70 @@ All \textbf{28 abilities} are active in Battle Engine~v2 (\code{AbilityEngine}),
 \section{Architecture}
 % =====================================================================
 
-Monster Tamers follows a headless microservice architecture deployable via \code{docker compose up}. The web frontend runs in a separate Compose project (\code{docker-compose.frontend.yml}) outside the backend Docker network and communicates exclusively with the Nginx HTTPS gateway on \code{https://localhost:8443}.
+Monster Tamers is structured as a headless microservice backend deployable with \code{docker compose up}. The web frontend runs in a separate Compose project (\code{docker-compose.frontend.yml}) outside the backend Docker network and communicates exclusively with the Nginx HTTPS gateway on \code{https://localhost:8443}.
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[scale=0.86, every node/.style={transform shape}]
-  % External / Edge
-  \node[ext] (browser) at (0, 2.2) {Browser\\[-1pt]\tiny(Player / Bruno)};
-  \node[ext] (fe) at (0, 0.0) {frontend :8080\\[-1pt]\tiny React 19 / Nginx 1.31.7};
-  \node[gw]  (gw) at (3.4, 2.2) {gateway :8443\\[-1pt]\tiny Nginx HTTPS, CORS,\\[-1pt]\tiny rate limits, \code{auth\_request}};
+\begin{tikzpicture}[scale=0.84, every node/.style={transform shape}]
+  % Column 1: External & Frontend
+  \node[ext] (browser) at (0.0, 5.2) {Browser / Bruno};
+  \node[ext] (fe)      at (0.0, 3.0) {frontend :8080\\[-1pt]\normalfont\tiny React 19 / Nginx 1.31.7};
 
-  % 6 Services
-  \node[svc] (auth)   at (7.1,  4.4) {auth};
-  \node[svc] (pl)     at (7.1,  2.8) {players};
-  \node[svc] (mo)     at (7.1,  1.2) {monsters};
-  \node[svc] (te)     at (7.1, -0.4) {teams};
-  \node[svc] (enc)    at (10.7, 1.2) {encounters\\[-1pt]\tiny Engine v2 + Outbox};
-  \node[svc] (hist)   at (10.7,-0.4) {history\\[-1pt]\tiny Hash Chain};
+  % Column 2: Gateway
+  \node[gw]  (gw)      at (3.3, 5.2) {gateway :8443\\[-1pt]\normalfont\tiny Nginx HTTPS, CORS,\\[-1pt]\normalfont\tiny rate limits, \code{auth\_request}};
 
-  % 6 Isolated DBs
-  \node[db] (authdb) at (14.1, 4.4) {auth-db};
-  \node[db] (pldb)   at (14.1, 2.8) {players-db};
-  \node[db] (modb)   at (14.1, 1.8) {monsters-db};
-  \node[db] (tedb)   at (14.1, 0.8) {teams-db};
-  \node[db] (encdb)  at (14.1,-0.2) {encounters-db};
-  \node[db] (histdb) at (14.1,-1.2) {history-db};
+  % Column 3: 6 Services stacked cleanly (1.35cm spacing)
+  \node[svc] (auth) at (7.0, 7.50) {auth};
+  \node[svc] (pl)   at (7.0, 6.05) {players};
+  \node[svc] (mo)   at (7.0, 4.60) {monsters};
+  \node[svc] (te)   at (7.0, 3.15) {teams};
+  \node[svc] (enc)  at (7.0, 1.70) {encounters};
+  \node[svc] (hist) at (7.0, 0.25) {history};
+
+  % Column 4: 6 Isolated DBs aligned 1-to-1 horizontally with each service
+  \node[db] (authdb) at (13.2, 7.50) {auth-db};
+  \node[db] (pldb)   at (13.2, 6.05) {players-db};
+  \node[db] (modb)   at (13.2, 4.60) {monsters-db};
+  \node[db] (tedb)   at (13.2, 3.15) {teams-db};
+  \node[db] (encdb)  at (13.2, 1.70) {encounters-db};
+  \node[db] (histdb) at (13.2, 0.25) {history-db};
 
   % Trust Boundaries
   \begin{scope}[on background layer]
-    \node[tb, fit=(auth)(pl)(mo)(te)(enc)(hist), label={[font=\sffamily\tiny\bfseries,text=slate]above:Internal Docker network \code{backend} (HTTPS, local CA)}] {};
-    \node[tb, fit=(authdb)(pldb)(modb)(tedb)(encdb)(histdb), label={[font=\sffamily\tiny\bfseries,text=slate]above:Isolated \code{<svc>-db-net} (TLS \code{hostssl})}] {};
+    \node[tb, fit=(auth)(hist), inner xsep=14pt, inner ysep=10pt,
+          label={[font=\sffamily\scriptsize\bfseries,text=ink]above:Internal network \code{backend} (HTTPS, local CA)}] {};
+    \node[tb, fit=(authdb)(histdb), inner xsep=10pt, inner ysep=10pt,
+          label={[font=\sffamily\scriptsize\bfseries,text=ink]above:Isolated \code{<svc>-db-net} (\code{hostssl})}] {};
   \end{scope}
 
-  % Edge arrows
-  \draw[arr] (browser) -- node[left, font=\tiny]{HTTP} (fe);
-  \draw[arr] (browser) -- node[above, font=\tiny]{HTTPS + JWT} (gw);
+  % External -> Frontend & Gateway
+  \draw[arr] (browser) -- node[left=2pt, font=\sffamily\scriptsize]{HTTP} (fe);
+  \draw[arr] (browser) -- node[above=2pt, font=\sffamily\scriptsize]{HTTPS} (gw);
 
-  % Gateway -> Services (clean fan-out)
-  \draw[arr] (gw.east) -- ++(0.5,0) |- (auth.west);
-  \draw[arr] (gw.east) -- ++(0.5,0) |- (pl.west);
-  \draw[arr] (gw.east) -- ++(0.5,0) |- (mo.west);
-  \draw[arr] (gw.east) -- ++(0.5,0) |- (te.west);
-  \draw[arr] (gw.east) -- ++(0.5,0) |- (enc.north west);
-  \draw[arr] (gw.east) -- ++(0.5,0) |- (hist.south west);
+  % Gateway -> Services bus (clean vertical spine at x=5.15)
+  \draw[thick, draw=diagblue] (gw.east) -- (5.15, 5.2);
+  \draw[thick, draw=diagblue] (5.15, 0.25) -- (5.15, 7.50);
+  \foreach \s in {auth,pl,mo,te,enc,hist}{
+    \draw[arr] (5.15, 0 |- \s.west) -- (\s.west);
+  }
 
-  % Domain inter-service arrows
-  \draw[arr] (auth) -- node[right, font=\tiny]{profile} (pl);
-  \draw[arr] (pl) -- node[right, font=\tiny]{pool/starters} (mo);
-  \draw[arr] (te) -- node[right, font=\tiny]{instances} (mo);
-  \draw[arr] (pl.east) -- node[above, sloped, font=\tiny]{open run} (enc.north west);
-  \draw[arr] (enc.north) to[bend right=18] node[above, font=\tiny]{new-run} (pl.east);
-  \draw[arr] (enc.west) -- node[above, font=\tiny, align=center, fill=white, inner sep=1pt]{stats, xp,\\reward, archive} (mo.east);
-  \draw[arr] (enc.south west) -- node[below, sloped, font=\tiny, fill=white, inner sep=0.8pt]{team / reset} (te.east);
-  \draw[arr] (enc) -- node[right, font=\tiny]{store} (hist);
+  % 1-to-1 straight horizontal Service -> DB arrows (zero crossings)
+  \foreach \s/\d in {auth/authdb,pl/pldb,mo/modb,te/tedb,enc/encdb,hist/histdb}{
+    \draw[darr] (\s.east) -- (\d.west);
+  }
 
-  % Services -> DBs (compact routing)
-  \draw[darr] (auth.east) -- (authdb.west);
-  \draw[darr] (pl.east) -- ++(2.2,0) |- (pldb.west);
-  \draw[darr] (mo.east) -- ++(0.35,0) |- (modb.west);
-  \draw[darr] (te.east) -- ++(0.35,0) |- (tedb.west);
-  \draw[darr] (enc.east) -- ++(0.45,0) |- (encdb.west);
-  \draw[darr] (hist.east) -- ++(0.45,0) |- (histdb.west);
+  % Domain inter-service arrows cleanly placed in the dedicated middle corridor (x=8.5..11.5)
+  \draw[arr] (auth.south east) to[out=-25,in=25] node[right=1pt, font=\sffamily\tiny, fill=white, inner sep=1pt]{create profile} (pl.north east);
+  \draw[arr] (pl.south east)   to[out=-25,in=25] node[right=1pt, font=\sffamily\tiny, fill=white, inner sep=1pt]{pool / starters} (mo.north east);
+  \draw[arr] (te.north east)   to[out=25,in=-25] node[right=1pt, font=\sffamily\tiny, fill=white, inner sep=1pt]{instances (batch)} (mo.south east);
+  \draw[arr] (enc.north east)  to[out=25,in=-25] node[right=1pt, font=\sffamily\tiny, fill=white, inner sep=1pt]{team / reset} (te.south east);
+  \draw[arr] (enc.south east)  to[out=-25,in=25] node[right=1pt, font=\sffamily\tiny, fill=white, inner sep=1pt]{store record} (hist.north east);
+
+  % Longer domain calls routed cleanly on dedicated outer lanes (x=10.25 and x=11.45)
+  \draw[arr] ($(enc.east)+(0,0.16)$) -- (10.25, 1.86) -- node[pos=0.32, right=2pt, font=\sffamily\tiny, align=left, fill=white, inner sep=1pt]{stats, reward,\\xp, archive} (10.25, 4.44) -- ($(mo.east)+(0,-0.16)$);
+  \draw[<->, thick, draw=diagblue] ($(pl.east)+(0,-0.16)$) -- (11.45, 5.89) -- node[pos=0.45, right=2pt, font=\sffamily\tiny, align=left, fill=white, inner sep=1pt]{open run /\\new-run} (11.45, 1.54) -- ($(enc.east)+(0,-0.16)$);
 \end{tikzpicture}
-\caption{System architecture. Repeated cross-cutting flows are omitted for readability: (1)~for every protected request, \code{gateway} first calls \code{auth} (\ep{GET /internal/auth/authorize}) via Nginx \code{auth\_request} before proxying upstream; (2)~\code{players}, \code{teams}, and \code{encounters} obtain 300\,s service JWTs from \code{auth} (\ep{POST /internal/auth/token}, \code{client\_credentials}); (3)~the one-shot \code{init-secrets} container (\code{network\_mode: none}) populates TLS certificates, keys, and DB passwords before startup.}
+\caption{System architecture. Every service connects horizontally to its own isolated PostgreSQL~17 database over TLS (\code{hostssl}). Repeated cross-cutting flows are omitted for clarity: (1)~for every protected request, \code{gateway} first calls \code{auth} (\ep{GET /internal/auth/authorize}) via Nginx \code{auth\_request} before proxying upstream; (2)~\code{players}, \code{teams}, and \code{encounters} obtain 300\,s service JWTs from \code{auth} (\ep{POST /internal/auth/token}, \code{client\_credentials}); (3)~the one-shot \code{init-secrets} container (\code{network\_mode: none}) generates TLS certificates, keys, and database passwords before startup.}
 \label{fig:arch}
 \end{figure}
 
@@ -348,58 +345,57 @@ Monster Tamers follows a headless microservice architecture deployable via \code
 
 \begin{table}[H]
 \centering
-\caption{Responsibilities, technologies, data ownership, and main API endpoints per component.}
+\caption{Responsibilities, technologies, owned data, and main API endpoints per component.}
 \label{tab:services}
 \footnotesize
-\begin{tabularx}{\linewidth}{@{}L{1.85cm}L{2.35cm}L{2.8cm}Y@{}}
+\begin{tabularx}{\linewidth}{@{}L{1.8cm}L{2.35cm}L{2.85cm}Y@{}}
 \toprule
-\textbf{Component} & \textbf{Stack} & \textbf{Owned Data} & \textbf{Responsibility \& Main Endpoints} \\
+\textbf{Component} & \textbf{Technology} & \textbf{Owned Data} & \textbf{Responsibility \& Main API Endpoints} \\
 \midrule
 \code{gateway} & Nginx 1.31.7 (unprivileged) & None (stateless) & TLS termination/re-encryption, CORS, per-IP rate limits, \code{auth\_request}, JSON audit log. Exposes \ep{/health}, \ep{/api/*}, \ep{/images/*}. \\
-\code{auth} & Quarkus 3.39.5, Java 21, PG 17 & \code{accounts}, \code{refresh\_tokens} & Registration, OAuth2 \code{password}/\code{refresh\_token}/\code{client\_credentials}, logout, \code{authorize} adapter. \ep{/api/auth/\{register,token,logout\}}, \ep{/internal/auth/\{token,authorize\}}. \\
-\code{players} & Quarkus 3.39.5, Java 21, PG 17 & \code{players} (profile, run ID, 10-starter pool) & Profile management, pre-run state, starter pool \& run opening. \ep{GET/PATCH /api/players/me}, \ep{GET/POST /api/players/me/starters}, \ep{/internal/players/*}. \\
-\code{monsters} & Quarkus 3.39.5, Java 21, PG 17 & \code{monsters}, \code{abilities}, \code{elements}, \code{owned\_monsters}, grant logs & Catalogue, public sprites, collection, XP/leveling, nicknames, archiving. \ep{/api/monsters/*}, \ep{/api/collection/*}, \ep{/images/monsters/*}, \ep{/internal/collections/*}. \\
-\code{teams} & Quarkus 3.39.5, Java 21, PG 17 & \code{teams}, \code{team\_slots} (IDs only) & Saved lineups (1--3 distinct active monsters, max 5/run), server-side validation, reset. \ep{/api/teams/*}, \ep{POST /api/teams/validate}, \ep{/internal/teams/*}. \\
-\code{encounters} & Quarkus 3.39.5, Java 21, PG 17 & \code{encounter\_templates}, \code{runs}, \code{battle\_completions}, \code{BattleRegistry} & 8-stage runs, server-side Battle Engine v2, outbox delivery, 60\,s sweep scheduler, run reset. \ep{/api/encounters/*}, \ep{/api/runs/*}, \ep{/api/battles/*}, \ep{/internal/runs}. \\
-\code{history} & Quarkus 3.39.5, Java 21, PG 17 & \code{battle\_records} (append-only), \code{chain\_heads} & Permanent battle archive, per-player SHA-256 hash chain, integrity verification. \ep{GET /api/history/*}, \ep{GET /api/history/verify}, \ep{POST /internal/history}. \\
-\code{frontend} & React 19, TS, Vite 8, Nginx 1.31.7 & None (browser SPA) & Standalone UI container on \code{127.0.0.1:8080} with strict HTTP CSP and zero game logic. \\
+\code{auth} & Quarkus 3.39.5, Java 21, PG~17 & \code{accounts}, \code{refresh\_tokens} & Registration, OAuth2 \code{password}/\code{refresh\_token}/\code{client\_credentials}, logout, \code{authorize} adapter. \ep{/api/auth/\{register,token,logout\}}, \ep{/internal/auth/\{token,authorize\}}. \\
+\code{players} & Quarkus 3.39.5, Java 21, PG~17 & \code{players} (profile, run ID, 10-starter pool) & Profile management, pre-run state, starter pool \& run opening. \ep{GET/PATCH /api/players/me}, \ep{GET/POST /api/players/me/starters}, \ep{/internal/players/*}. \\
+\code{monsters} & Quarkus 3.39.5, Java 21, PG~17 & \code{monsters}, \code{abilities}, \code{elements}, \code{owned\_monsters}, grant logs & Catalogue, public sprites, collection, XP/leveling, nicknames, archiving. \ep{/api/monsters/*}, \ep{/api/collection/*}, \ep{/images/monsters/*}, \ep{/internal/collections/*}. \\
+\code{teams} & Quarkus 3.39.5, Java 21, PG~17 & \code{teams}, \code{team\_slots} (IDs only) & Saved lineups (1--3 distinct active monsters, max 5/run), server-side validation, reset. \ep{/api/teams/*}, \ep{POST /api/teams/validate}, \ep{/internal/teams/*}. \\
+\code{encounters} & Quarkus 3.39.5, Java 21, PG~17 & \code{encounter\_templates}, \code{runs}, \code{battle\_completions}, \code{BattleRegistry} & 8-stage runs, server-side Battle Engine, outbox delivery, 60\,s sweep scheduler, run reset. \ep{/api/encounters/*}, \ep{/api/runs/*}, \ep{/api/battles/*}, \ep{/internal/runs}. \\
+\code{history} & Quarkus 3.39.5, Java 21, PG~17 & \code{battle\_records} (append-only), \code{chain\_heads} & Permanent battle archive, per-player SHA-256 hash chain, integrity verification. \ep{GET /api/history/*}, \ep{GET /api/history/verify}, \ep{POST /internal/history}. \\
+\code{frontend} & React 19, TS, Vite 8, Nginx 1.31.7 & None (browser SPA) & Standalone UI container on \code{127.0.0.1:8080} with strict HTTP CSP and zero business logic. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Data Split, Server-Side Updates, and Architectural Smells}
 
-\textbf{Responsibility Split and Inter-Service Calls.}
-Each domain owns its schema exclusively and never replicates another service's mutable state. \code{teams} stores only \code{owned\_id} references and validates ownership and active status via a single batched call to \code{monsters} (\ep{POST /internal/collections/\{pid\}/instances}), which also returns the data reused at battle startup to avoid redundant fetches. \code{players} never stores usernames (only \code{player\_id} and a default \code{Tamer-<6 hex>} display name), preserving \code{auth}'s at-rest encryption boundary.
+\textbf{Responsibility Split and Inter-Service Communication.}
+Each service owns its schema exclusively and never duplicates mutable data from another domain. \code{teams} stores only \code{owned\_id} references and validates ownership and active status via a single batched call to \code{monsters} (\ep{POST /internal/collections/\{pid\}/instances}); battle startup reuses the same snapshot returned by \code{teams} rather than fetching members twice. \code{players} never copies the login username (using a default \code{Tamer-<6 hex>} display name), preserving \code{auth}'s encryption boundary.
 
 \textbf{Server-Side Authority for Results, Rewards, and History.}
-The client sends only player intents (\code{attack}, \code{switch}, \code{flee}). When \code{encounters} resolves a terminal turn inside \code{BattleService}, it persists a \code{battle\_completions} outbox row in the same database transaction as the run progression update, then delivers idempotent internal calls to \code{monsters} (\ep{/reward} and \ep{/xp}, keyed by \code{encounter\_id}) and \code{history} (\ep{POST /internal/history}). If any downstream service is temporarily unavailable, pending flags remain in the outbox and are retried both lazily on the player's next request and periodically every 60\,s by \code{EncounterSweepScheduler}.
+The client never submits battle outcomes, damage, or rewards. When \code{encounters} resolves a terminal turn inside \code{BattleService}, it writes a \code{battle\_completions} outbox record in the same transaction as the run update, then executes idempotent service-to-service calls to \code{monsters} (\ep{/reward} and \ep{/xp}, keyed by \code{encounter\_id}) and \code{history} (\ep{POST /internal/history}). Transient downstream errors leave pending outbox flags that are retried lazily on the player's next request and periodically every 60\,s by \code{EncounterSweepScheduler}.
 
-\textbf{Run Transition Ownership and History Decoupling.}
-\code{encounters} owns active run progression and end-of-run reset (\code{monsters.archive} $\to$ \code{teams.reset} $\to$ \code{players.newRun}), whereas \code{players} owns pre-run state (\code{current\_run\_id}, \code{starter\_pool}, \code{starters\_chosen}) and opens the run in \code{encounters} once starters are picked. In \code{RunResetService.resume()}, run reset waits solely for collection-affecting work (\code{reward\_done \&\& xp\_done}) before archiving and rotating the run; pending \code{history} writes continue asynchronously in the outbox so a transient \code{history} outage never delays the player's next starter pool.
+\textbf{Run-Transition Ownership and History Decoupling.}
+\code{encounters} owns active run progression and end-of-run reset (\code{monsters.archive} $\to$ \code{teams.reset} $\to$ \code{players.newRun}), whereas \code{players} owns pre-run state (\code{current\_run\_id}, \code{starter\_pool}, \code{starters\_chosen}) and opens the run in \code{encounters} once starters are selected. In \code{RunResetService.resume()}, run reset waits only on collection-affecting work (\code{reward\_done \&\& xp\_done}) before archiving and rotating \code{current\_run\_id}; any pending \code{history} write finishes asynchronously via the outbox, so a temporary \code{history} outage never blocks the next starter pool.
 
-\textbf{Security Boundaries and Smell Avoidance.}
-Four strict boundaries separate external traffic (\code{127.0.0.1:8443}), the internal \code{backend} network (no external ports; \ep{/internal/*} and \ep{/q/*} unrouted by the gateway), six dedicated per-service DB networks (\code{<svc>-db-net} with mandatory TLS \code{hostssl}), and the build/secrets plane. The design avoids prohibited microservice smells: zero shared databases, zero shared runtime libraries (the small security filter classes are synchronized verbatim across services and checked in CI), zero business logic in the gateway or frontend, and no cyclic startup dependencies (the \code{players} $\leftrightarrow$ \code{encounters} pair operates on disjoint run lifecycle phases). Only the permitted \emph{Endpoint-based Interaction} smell is present.
+\textbf{Security Boundaries and Architectural Smells.}
+Four boundaries separate external traffic (\code{127.0.0.1:8443}), the internal \code{backend} network (\ep{/internal/*} and \ep{/q/*} unrouted by the gateway), six dedicated database networks (\code{<svc>-db-net} with mandatory TLS \code{hostssl}), and the secrets plane. The architecture avoids prohibited smells: zero shared databases, zero shared runtime libraries (the four small security classes are synced verbatim and checked in CI), zero business logic in the gateway or frontend, and no startup cycles (\code{players} $\leftrightarrow$ \code{encounters} act on disjoint run lifecycle phases). Only the permitted \emph{Endpoint-based Interaction} smell is present.
 
-\clearpage
 % =====================================================================
 \section{User Stories}
 % =====================================================================
 
-The completed official backlog with verifiable Given/When/Then acceptance criteria and prerequisite story IDs (\code{none} for \code{US-01}) is delivered in \code{docs/backlog/Monster\_Tamers\_Backlog\_completed.xlsx} and detailed in \code{docs/backlog/acceptance\_criteria.md}. All \textbf{20 mandatory stories} (18 red, 2 yellow) and \textbf{5 optional green stories} are implemented (Table~\ref{tab:stories}); three green social/faction stories (\code{US-08}, \code{US-26}, \code{US-27}) were intentionally left out of scope.
+The completed official backlog with verifiable Given/When/Then acceptance criteria and prerequisite story IDs (\code{none} for \code{US-01}) is delivered in \code{docs/backlog/Monster\_Tamers\_Backlog\_completed.xlsx} and detailed in \code{docs/backlog/acceptance\_criteria.md}. All \textbf{20 mandatory stories} (18 red, 2 yellow) and \textbf{5 optional green stories} are implemented (Table~\ref{tab:stories}); three green social/faction stories (\code{US-08}, \code{US-26}, \code{US-27}) are out of scope.
 
 \begin{table}[H]
 \centering
-\caption{Implemented user stories mapped to API endpoints, owning services, and primary Bruno/JUnit verification.}
+\caption{Implemented user stories mapped to API endpoints, owning services, and primary Bruno/JUnit verification. (M)~=~Mandatory; (O)~=~Optional green story.}
 \label{tab:stories}
 \scriptsize
-\renewcommand{\arraystretch}{1.08}
-\begin{tabularx}{\linewidth}{@{}L{1.05cm}L{1.15cm}L{3.95cm}L{2.0cm}Y@{}}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabularx}{\linewidth}{@{}L{1.05cm}L{1.45cm}L{4.1cm}L{2.1cm}Y@{}}
 \toprule
 \textbf{Story} & \textbf{Priority} & \textbf{Main Endpoint(s)} & \textbf{Services} & \textbf{Primary Bruno / JUnit Traceability} \\
 \midrule
 US-01 & Red (M)    & \ep{POST /api/auth/register} & \code{auth}, \code{players} & \code{services/auth/public/01..03}, \code{e2e/01}; \code{RegistrationResourceTest} \\
-US-02 & Red (M)    & \ep{POST /api/auth/\{token,logout\}} & \code{auth} & \code{services/auth/public/04..10}, \code{access/01..17}; \code{TokenResourceTest}, \code{RefreshAndLogoutTest} \\
+US-02 & Red (M)    & \ep{POST /api/auth/\{token,logout\}} & \code{auth} & \code{services/auth/public/04..10}, \code{access/01..17}; \code{RefreshAndLogoutTest} \\
 US-03 & Red (M)    & \ep{GET /api/players/me}, \ep{/runs/*} & \code{players}, \code{encounters} & \code{services/players/public/01..02}, \code{e2e/06,14,29} \\
 US-05 & Yellow (M) & All protected \ep{/api/*} routes & \code{gateway}, all 6 & \code{access/04..17}, \code{e2e/15..17}; \code{security-check.sh}, \code{AccessPolicyTest} \\
 US-06 & Red (M)    & \ep{GET /api/players/me/starters} & \code{players}, \code{monsters} & \code{services/players/public/03..06}, \code{e2e/03,30}; \code{PlayersResourceTest} \\
@@ -412,185 +408,178 @@ US-15 & Red (M)    & \ep{PUT/DELETE /api/teams/\{id\}} & \code{teams}, \code{mon
 US-16 & Red (M)    & \ep{POST /api/teams/validate} & \code{teams}, \code{monsters} & \code{services/teams/public/14..17}, \code{e2e/07}; \code{TeamValidatorTest} \\
 US-17 & Red (M)    & \ep{GET /api/encounters[/\{id\}]} & \code{encounters} & \code{services/encounters/public/06..09}, \code{e2e/09} \\
 US-18 & Red (M)    & \ep{POST /api/battles}, \ep{GET /api/battles/current} & \code{encounters}, \code{teams}, \code{monsters} & \code{services/encounters/public/11..15}, \code{e2e/10,23} \\
-US-19 & Red (M)    & \ep{POST /api/battles/current/actions} & \code{encounters} & \code{services/encounters/public/16..18}, \code{e2e/11,24}; \code{BattleTest}, \code{AbilityEngineTest} \\
+US-19 & Red (M)    & \ep{POST /api/battles/\allowbreak current/actions} & \code{encounters} & \code{services/encounters/public/16..18}, \code{e2e/11,24}; \code{AbilityEngineTest} \\
 US-20 & Red (M)    & Final action response + \ep{GET /api/history/\{id\}} & \code{encounters}, \code{history} & \code{e2e/11,13,24,28}; \code{BattleApiTest} \\
 US-23 & Red (M)    & \ep{GET /api/history} & \code{history} & \code{services/history/public/01..05}, \code{e2e/12}; \code{HistoryResourceTest} \\
 US-24 & Red (M)    & \ep{GET /api/history/\{encounter\_id\}} & \code{history} & \code{services/history/public/06..08}, \code{e2e/13}; \code{HistoryResourceTest} \\
-US-25 & Yellow (M) & \ep{GET /api/history/verify}, strict validation & \code{history}, \code{encounters}, \code{monsters} & \code{services/history/public/09..10}, \code{services/monsters/internal/09..10b}; \code{HashChainTest} \\
-US-28 & Red (M)    & Standalone web SPA (\code{:8080} $\to$ \code{:8443}) & \code{frontend}, \code{gateway} & Frontend Vitest (16/16) + full browser playtest through Stage~8 Boss \\
+US-25 & Yellow (M) & \ep{GET /api/history/verify}, strict validation & \code{history}, \code{encounters}, \code{monsters} & \code{services/history/public/09..10}, \code{internal/09..10b}; \code{HashChainTest} \\
+US-28 & Red (M)    & Standalone SPA (\code{:8080} $\to$ \code{:8443}) & \code{frontend}, \code{gateway} & Frontend Vitest (16/16) + full Stage~1--8 browser playtest \\
 \midrule
 US-04 & Green (O)  & \ep{PATCH /api/players/me} & \code{players}, \code{frontend} & \code{services/players/public/07..09}; \code{PlayersResourceTest} \\
 US-07 & Green (O)  & \ep{POST /api/players/me/starters} & \code{players}, \code{monsters}, \code{encounters} & \code{services/players/public/04..06}, \code{e2e/05,21} \\
 US-13 & Green (O)  & \ep{PATCH /api/collection/\{id\}}, \ep{/xp} & \code{monsters}, \code{encounters} & \code{services/monsters/public/17..19}, \code{internal/09..10b}, \code{e2e/14} \\
 US-21 & Green (O)  & \code{flee} action, \ep{POST /api/runs/current/abandon} & \code{encounters} & \code{services/encounters/public/19..20}; \code{BattleApiTest} \\
-US-22 & Green (O)  & \code{attack}/\code{switch}/\code{flee} actions & \code{encounters}, \code{frontend} & \code{services/encounters/public/16..18}, \code{e2e/11,24}; \code{BattleTest} \\
+US-22 & Green (O)  & \code{attack} / \code{switch} / \code{flee} actions & \code{encounters}, \code{frontend} & \code{services/encounters/public/16..18}, \code{e2e/11,24}; \code{BattleTest} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \textbf{Key Story Interpretation Choices.}
-(1)~Gameplay is organized into \emph{roguelike runs}: defeating all 8 stage bosses wins a run, while defeat or abandonment archives the run's monsters, clears active teams, and starts a new run with a fresh starter pool, keeping past runs and battle history permanently accessible (\code{US-03}, \code{US-23}).
-(2)~Captured wild/boss monsters join the collection at the level at which they were defeated (\code{US-12}), keeping newly caught mid-run monsters immediately viable.
-(3)~Access to another player's resource returns \code{404 NOT\_FOUND} rather than \code{403} (\code{US-05}) to prevent UUID enumeration.
+(1)~Gameplay is organized into \emph{roguelike runs}: defeating all 8 stage bosses wins a run, while defeat or abandonment archives the run's collection, resets active teams, and rotates to a new run with a fresh starter pool while preserving past runs and permanent battle history (\code{US-03}, \code{US-23}).
+(2)~Defeated wild and boss monsters join the player's collection at their encounter level (\code{US-12}) so late-stage captures remain immediately usable.
+(3)~Accessing another player's resource returns \code{404 NOT\_FOUND} rather than \code{403} (\code{US-05}) to avoid UUID enumeration.
 
 % =====================================================================
 \section{Game Rules}
 % =====================================================================
 
-\emph{Monster Tamers} is a single-player roguelike monster-battling game structured as an eight-stage gauntlet. The rules below are presented from a player's perspective.
+\emph{Monster Tamers} is a single-player roguelike monster-battling game structured as an eight-stage gauntlet. Below are the rules explained from a player's perspective.
 
-\textbf{Objective and Core Loop.}
-Your goal is to complete a \emph{run} by conquering all \textbf{8 stages}, culminating in the Stage~8 Final Boss, \emph{Omnivoid}. In each stage, you choose among three wild encounter areas. Winning \textbf{2 wild encounters} in the current stage unlocks that stage's \textbf{Boss}. Defeating the boss advances your run to the next stage; defeating Stage~8's boss wins the run.
+\textbf{Objective and Stage Progression.}
+Your goal is to complete a \emph{run} by conquering all \textbf{8 stages}, culminating in the Stage~8 Final Boss, \emph{Omnivoid}. In each stage, three normal wild encounter areas are available. Winning \textbf{2 wild encounters} in the current stage unlocks that stage's \textbf{Boss}. Defeating the boss advances the run to the next stage; defeating Stage~8's boss wins the run.
 
-\textbf{Obtaining and Strengthening Monsters.}
-At the beginning of every run, you are shown a pool of \textbf{10 common species} and choose \textbf{3 distinct starters} (starting at level~1). Every victory over a wild or boss monster automatically captures a copy of that species at its encounter level into your active collection, and grants \textbf{experience points (XP)} to every member of the team that fought:
+\textbf{Obtaining and Leveling Monsters.}
+At the start of every run, you are presented with a pool of \textbf{10 common species} and choose \textbf{3 distinct starters} (starting at level~1). Winning any wild or boss encounter automatically captures a copy of that species at the level you fought it into your active collection, and awards \textbf{experience points (XP)} to every member of the team that participated:
 \[
   \text{XP}_{\text{victory}} = \mathrm{round}\!\left(10 \times \text{wild\_level} \times m_{\text{rarity}}\right), \qquad m_{\text{rarity}} \in \{1.0\text{ common},\; 1.5\text{ rare},\; 2.0\text{ legendary}\}.
 \]
-A monster levels up whenever its accumulated XP reaches $15 \times \text{level}$ (up to level~50), permanently increasing its HP, Attack, Defense, and Speed for the remainder of the run. You may assign custom nicknames to active monsters at any time.
+A monster levels up whenever its XP reaches $15 \times \text{level}$ (capped at level~50), permanently improving its HP, Attack, Defense, and Speed for the remainder of the run. Active monsters can also be given custom nicknames at any time.
 
-\textbf{Team Construction Constraints.}
-Before entering an encounter, you must prepare a valid team obeying four rules:
+\textbf{Constructing a Valid Team.}
+Before entering an encounter, you must prepare a valid team obeying four constraints:
 \begin{enumerate}
-  \item A team holds between \textbf{1 and 3} monsters, listed in battle order (slot~1 enters the arena first).
-  \item Every slot must reference a \textbf{distinct} monster instance (no duplicates).
-  \item Every monster must belong to your \textbf{active collection for the current run} (archived monsters from previous runs cannot be fielded).
-  \item You may save up to \textbf{5 teams} simultaneously during an active run, and edit or delete them between battles.
+  \item A team contains between \textbf{1 and 3} monsters, ordered by slot (slot~1 enters the arena first).
+  \item Every slot must reference a \textbf{distinct} monster instance (duplicates are forbidden).
+  \item Every monster must belong to your \textbf{active collection for the current run} (archived monsters from earlier runs cannot be fielded).
+  \item Up to \textbf{5 teams} can be saved simultaneously during a run, and edited or deleted between battles.
 \end{enumerate}
 
-\textbf{Combat Resolution and Termination.}
-Only one battle may be active at a time. Player monsters enter with battle HP $2 \cdot \text{hp} + 10$; wild monsters receive a $1.5\times$ HP multiplier and stage bosses receive $1.25\times$ (calibrated alongside their legendary abilities). On each turn, you choose one action:
+\textbf{Combat Resolution and Encounter Outcomes.}
+Only one battle may be active at a time. Player monsters fight with battle HP $2 \cdot \text{hp} + 10$; wild monsters receive a $1.5\times$ HP multiplier and stage bosses receive $1.25\times$ (balanced alongside their legendary abilities). On each turn, you select one action:
 \begin{itemize}
-  \item \textbf{Attack:} Both sides act in order of effective Speed (ties favour the player). Damage scales with attack, defense, elemental effectiveness ($1.5\times$ strong, $1.0\times$ neutral, $0.67\times$ weak along the 7-element cycle), innate abilities (Table~\ref{tab:abilities}), and a bounded random roll in $[0.9, 1.1]$:
+  \item \textbf{Attack:} Combatants act in descending order of effective Speed (ties favour the player). Damage depends on Attack, Defense, elemental effectiveness ($1.5\times$ strong, $1.0\times$ neutral, $0.67\times$ weak along the 7-element cycle), innate abilities (Table~\ref{tab:abilities}), and a bounded random roll in $[0.9, 1.1]$:
   \[
     \text{damage} = \max\!\Bigl(1,\; \mathrm{round}\!\Bigl(\tfrac{\text{atk}^2}{\text{atk} + \text{def}} \cdot 0.6 \cdot e_{\text{elem}} \cdot v_{\text{rand}} \cdot b_{\text{atk}} \cdot r_{\text{def}}\Bigr)\Bigr).
   \]
-  \item \textbf{Switch:} Swap your active fighter with a healthy teammate before the opponent acts; if your active monster is knocked out, the next standing teammate automatically steps in.
-  \item \textbf{Flee:} Attempt to escape a normal wild encounter with success probability $\min\!\bigl(0.95,\; \frac{\text{spd}_{\text{player}}}{\text{spd}_{\text{player}} + \text{spd}_{\text{wild}}} + 0.25\bigr)$. Fleeing is forbidden in boss battles.
+  \item \textbf{Switch:} Swap the active fighter with a healthy teammate before the opponent acts; if your active monster faints, the next healthy teammate automatically enters.
+  \item \textbf{Flee:} Attempt to escape a normal wild battle with success probability $\min\!\bigl(0.95,\; \frac{\text{spd}_{\text{player}}}{\text{spd}_{\text{player}} + \text{spd}_{\text{wild}}} + 0.25\bigr)$. Fleeing is disabled in boss battles.
 \end{itemize}
 
-A battle ends in \textbf{victory} (wild HP reaches~0: capture + XP + stage progress), \textbf{defeat} (all team members knocked out: run ends as \code{lost}, active collection is archived, teams are cleared, and a new run's starter pool becomes available), \textbf{fled} (no reward, run continues), \textbf{abandoned} (player voluntarily ends the run), \textbf{expired} (30\,min inactivity), or \textbf{interrupted} (server restart). Every concluded battle is permanently recorded in your tamper-evident battle history.
+Encounters terminate in \textbf{victory} (wild HP reaches~0: capture + XP + stage progress), \textbf{defeat} (all teammates knocked out: run ends as \code{lost}, active collection is archived, teams are cleared, and a new run's starter pool unlocks), \textbf{fled} (no reward, run continues), \textbf{abandoned} (player forfeits the run), \textbf{expired} (30\,min idle), or \textbf{interrupted} (server restart). Every finished battle is permanently recorded in your battle history.
 
 % =====================================================================
 \section{Game Flow}
 % =====================================================================
 
-This section traces the complete REST sequence through the HTTPS gateway (\code{https://localhost:8443}) for a player who is \textbf{already authenticated} with a Bearer access token (\code{Authorization: Bearer <jwt>}). Every step below is reproducible verbatim in Bruno via \code{docs/tests/bruno/e2e/03..14} (controlled victory) and \code{e2e/20..30} (controlled defeat and run reset).
+This section shows the ordered REST API sequence through the HTTPS gateway (\code{https://localhost:8443}) for a player who is \textbf{already logged in} with a Bearer access token (\code{Authorization: Bearer <jwt>}). Every request below is reproducible in Bruno via \code{docs/tests/bruno/e2e/03..14} (controlled victory) and \code{e2e/20..30} (controlled defeat and run reset).
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[scale=0.84, every node/.style={transform shape}]
-  \lifeline{0.0}{Client / Bruno}{-7.9}
-  \lifeline{2.8}{Gateway}{-7.9}
-  \lifeline{5.6}{players}{-7.9}
-  \lifeline{8.4}{monsters}{-7.9}
-  \lifeline{11.2}{teams}{-7.9}
-  \lifeline{14.0}{encounters}{-7.9}
-  \lifeline{16.8}{history}{-7.9}
+\begin{tikzpicture}[scale=0.86, every node/.style={transform shape}]
+  \lifeline{0.0}{Client $\to$ GW}{-10.6}
+  \lifeline{3.1}{players}{-10.6}
+  \lifeline{6.2}{monsters}{-10.6}
+  \lifeline{9.3}{teams}{-10.6}
+  \lifeline{12.4}{encounters}{-10.6}
+  \lifeline{15.5}{history}{-10.6}
 
-  % Stage 1: Prepare
-  \node[anchor=west, font=\sffamily\scriptsize\bfseries, text=navy] at (-0.9,-0.65) {1. Prepare};
-  \smsg{0.0}{2.8}{-1.05}{GET /api/players/me/starters}
-  \smsg{2.8}{5.6}{-1.25}{proxy (auth\_request OK)}
-  \srmsg{5.6}{0.0}{-1.55}{200 \{pool: [10 species IDs]\}}
-  \smsg{0.0}{5.6}{-1.95}{POST /api/players/me/starters \{monster\_ids:[3]\}}
-  \smsg{5.6}{8.4}{-2.20}{POST /internal/.../starters}
-  \smsg{5.6}{14.0}{-2.48}{POST /internal/runs \{run\_id\}}
-  \srmsg{5.6}{0.0}{-2.78}{201 \{starters: [3 owned\_ids]\}}
-  \smsg{0.0}{11.2}{-3.15}{POST /api/teams \{name, members:[owned\_ids]\}}
-  \smsg{11.2}{8.4}{-3.42}{POST /internal/.../instances (batched)}
-  \srmsg{11.2}{0.0}{-3.72}{201 \{team\_id, members\}}
+  % Phase 1: Prepare
+  \node[anchor=west, font=\sffamily\scriptsize\bfseries, text=ink] at (-1.0,-0.62) {1. Prepare};
+  \smsg{0.0}{3.1}{-1.15}{GET /api/players/me/starters}
+  \srmsg{3.1}{0.0}{-1.70}{200 \{pool: [10 species IDs]\}}
+  \smsg{0.0}{3.1}{-2.28}{POST /api/players/me/starters \{3 IDs\}}
+  \smsg{3.1}{6.2}{-2.82}{POST /internal/.../starters}
+  \smsg{3.1}{12.4}{-3.38}{POST /internal/runs \{run\_id\}}
+  \srmsg{3.1}{0.0}{-3.92}{201 \{starters: [3 owned\_ids]\}}
+  \smsg{0.0}{9.3}{-4.50}{POST /api/teams \{name, members\}}
+  \smsg{9.3}{6.2}{-5.05}{POST /internal/.../instances}
+  \srmsg{9.3}{0.0}{-5.60}{201 \{team\_id, members\}}
 
-  % Stage 2: Encounter
-  \node[anchor=west, font=\sffamily\scriptsize\bfseries, text=navy] at (-0.9,-4.12) {2. Encounter};
-  \smsg{0.0}{14.0}{-4.48}{GET /api/encounters -> 200 [3 templates]}
-  \smsg{0.0}{14.0}{-4.85}{POST /api/battles \{template\_id, team\_id\}}
-  \smsg{14.0}{11.2}{-5.12}{GET /internal/teams/\{team\_id\} (snapshot)}
-  \smsg{14.0}{8.4}{-5.38}{GET /internal/monsters (wild candidates + stats)}
-  \srmsg{14.0}{0.0}{-5.68}{201 \{encounter\_id, status:"in\_progress", wild, team\}}
+  % Phase 2: Encounter
+  \node[anchor=west, font=\sffamily\scriptsize\bfseries, text=ink] at (-1.0,-6.05) {2. Encounter};
+  \smsg{0.0}{12.4}{-6.55}{GET /api/encounters $\to$ 200 [3 templates]}
+  \smsg{0.0}{12.4}{-7.12}{POST /api/battles \{template\_id, team\_id\}}
+  \smsg{12.4}{9.3}{-7.66}{GET /internal/teams/\{team\_id\}}
+  \smsg{12.4}{6.2}{-8.20}{GET /internal/monsters (wild + stats)}
+  \srmsg{12.4}{0.0}{-8.75}{201 \{encounter\_id, in\_progress, wild, team\}}
 
-  % Stage 3: Result
-  \node[anchor=west, font=\sffamily\scriptsize\bfseries, text=navy] at (-0.9,-6.05) {3. Result};
-  \smsg{0.0}{14.0}{-6.40}{POST /api/battles/current/actions \{action:"attack"\}$^*$}
-  \smsg{14.0}{8.4}{-6.70}{POST /internal/.../reward + /xp (idempotent)}
-  \smsg{14.0}{16.8}{-6.98}{POST /internal/history (append-only hash chain)}
-  \srmsg{14.0}{0.0}{-7.26}{200 \{status:"finished", result:\{outcome, reward, xp, run\}\}}
-
-  % Stage 4: Progress
-  \node[anchor=west, font=\sffamily\scriptsize\bfseries, text=navy] at (-0.9,-7.62) {4. Progress};
-  \smsg{0.0}{8.4}{-7.82}{GET /api/collection, GET /api/history, GET /api/history/verify}
+  % Phase 3 & 4: Result & Progress
+  \node[anchor=west, font=\sffamily\scriptsize\bfseries, text=ink] at (-1.0,-9.15) {3. Result \& 4. Progress};
+  \smsg{0.0}{12.4}{-9.65}{POST /api/battles/current/actions \{attack\}$^*$}
+  \smsg{12.4}{6.2}{-10.18}{POST /internal/.../reward + /xp}
+  \smsg{12.4}{15.5}{-10.18}{POST /internal/history}
 \end{tikzpicture}
-\caption{End-to-end API flow for an authenticated player across the four gameplay phases. Intermediate gateway hops are omitted after step~1 for clarity; every \ep{/api/*} request traverses \code{gateway} with \code{auth\_request}. ($^*$Repeated until \code{status="finished"}.)}
+\caption{Ordered API sequence for an authenticated player (\code{1 Prepare} $\to$ \code{2 Encounter} $\to$ \code{3 Result} $\to$ \code{4 Progress}). Every client call traverses \code{gateway :8443} with Nginx \code{auth\_request}. ($^*$Repeated until \code{status="finished"}, followed by \ep{GET /api/collection}, \ep{GET /api/history}, and \ep{GET /api/history/verify}.)}
 \label{fig:gameflow}
 \end{figure}
 
 \begin{table}[H]
 \centering
-\caption{Ordered gateway API sequence (1~Prepare $\to$ 2~Encounter $\to$ 3~Result $\to$ 4~Progress) reproducible in Bruno.}
+\caption{Gateway API sequence reproducible in Bruno (\code{e2e/03..14} for victory, \code{e2e/20..30} for defeat).}
 \label{tab:gameflow}
-\scriptsize
-\begin{tabularx}{\linewidth}{@{}L{1.15cm}L{3.55cm}L{3.2cm}Y@{}}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}L{1.45cm}L{3.95cm}L{3.4cm}Y@{}}
 \toprule
-\textbf{Phase} & \textbf{Method \& Gateway Path} & \textbf{Key Input} & \textbf{Key Output \& Persisted Backend Effects} \\
+\textbf{Phase} & \textbf{Method \& Path} & \textbf{Key Input} & \textbf{Key Output \& Persisted Backend Effects} \\
 \midrule
-1. Prepare & \ep{GET /api/players/me/starters} & Bearer JWT & \code{200}: \code{pool} (10 common species IDs persisted in \code{players-db}). \\
-1. Prepare & \ep{POST /api/players/me/starters} & \code{\{monster\_ids:[a,b,c]\}} & \code{201}: 3 \code{owned\_id} instances in \code{monsters-db}; opens \code{active} run in \code{encounters-db}. \\
-1. Prepare & \ep{POST /api/teams/validate} & \code{\{members:[owned\_ids]\}} & \code{200}: \code{\{valid:true, errors:[]\}} after batched ownership check in \code{monsters}. \\
+1. Prepare & \ep{GET /api/players/me/starters} & Bearer JWT & \code{200}: \code{pool} (10 common species persisted in \code{players-db}). \\
+1. Prepare & \ep{POST /api/players/me/starters} & \code{\{monster\_ids:[a,b,c]\}} & \code{201}: 3 \code{owned\_id} rows in \code{monsters-db}; opens \code{active} run in \code{encounters-db}. \\
+1. Prepare & \ep{POST /api/teams/validate} & \code{\{members:[owned\_ids]\}} & \code{200}: \code{\{valid:true, errors:[]\}} after batched check in \code{monsters}. \\
 1. Prepare & \ep{POST /api/teams} & \code{\{name, members:[1..3]\}} & \code{201}: persisted \code{team\_id} and ordered slots in \code{teams-db}. \\
-2. Encount. & \ep{GET /api/encounters} & Bearer JWT & \code{200}: 3 normal templates of current stage (+ boss once \code{stage\_wins} $\ge 2$). \\
-2. Encount. & \ep{POST /api/battles} & \code{\{template\_id, team\_id\}} & \code{201}: \code{encounter\_id}, seeded wild monster, initial HP, active slot~0. \\
-3. Result & \ep{POST /api/battles/\allowbreak current/actions} & \code{\{action:"attack" | "switch" | "flee"\}} & \code{200}: turn events; on terminal round, outbox commits \code{reward} + \code{xp} in \code{monsters} and hash-chained record in \code{history}. \\
-4. Progress & \ep{GET /api/collection} & Bearer JWT & \code{200}: updated collection (now 4 active monsters after first win) + increased XP/levels on all participating starters. \\
-4. Progress & \ep{GET /api/history[/verify]} & Bearer JWT & \code{200}: paginated encounter log, full turn snapshot, and \code{\{valid:true, count:N\}} SHA-256 chain proof. \\
+2. Encounter & \ep{GET /api/encounters} & Bearer JWT & \code{200}: 3 normal stage templates (+ boss once \code{stage\_wins} $\ge 2$). \\
+2. Encounter & \ep{POST /api/battles} & \code{\{template\_id, team\_id\}} & \code{201}: \code{encounter\_id}, seeded wild monster, initial HP, active slot~0. \\
+3. Result & \ep{POST /api/battles/\allowbreak current/actions} & \code{\{action:"attack" | "switch" | "flee"\}} & \code{200}: round events; on terminal turn, outbox delivers \code{reward} + \code{xp} to \code{monsters} and record to \code{history}. \\
+4. Progress & \ep{GET /api/collection} & Bearer JWT & \code{200}: 4 active monsters after first win + increased XP/levels on all 3 starters. \\
+4. Progress & \ep{GET /api/history[/verify]} & Bearer JWT & \code{200}: encounter log, full turn snapshot, and \code{\{valid:true, count:N\}} SHA-256 chain verification. \\
 \midrule
-Defeat reset & \ep{POST /api/battles/current/actions} $\to$ \code{defeat} & Solo Lv\,1 team vs.\ wild/boss & \code{encounters} marks run \code{lost}, runs \code{monsters.archive} $\to$ \code{teams.reset} $\to$ \code{players.newRun}; active collection becomes empty (\code{0}), prior run is \code{archived}, teams are \code{0}, and \ep{/starters} serves a fresh 10-species pool. \\
+Defeat reset & \ep{POST /api/battles/\allowbreak current/actions} $\to$ \code{defeat} & Solo Lv\,1 team vs.\ wild/boss & \code{encounters} sets run \code{lost}, runs \code{monsters.archive} $\to$ \code{teams.reset} $\to$ \code{players.newRun}; active collection is empty (\code{0}), prior run is \code{archived}, teams are \code{0}, and \ep{/starters} serves a fresh 10-species pool. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{Failure and Invalid-Input Handling.}
-(1)~Attempting \ep{POST /api/teams} with duplicate IDs, >3 members, or a foreign \code{owned\_id} fails with \code{400 VALIDATION\_ERROR} (\code{DUPLICATE\_MEMBER}, \code{TEAM\_SIZE}, \code{NOT\_OWNED}); starting a battle with another player's \code{team\_id} returns \code{404 NOT\_FOUND}.
-(2)~Sending forged fields such as \code{\{"action":"attack","outcome":"victory"\}} is rejected with \code{400} because strict Jackson deserialization forbids unknown properties.
-(3)~If \code{monsters} or \code{history} is temporarily unavailable at battle end, the \code{battle\_completions} outbox preserves pending flags and retries idempotently without duplicating captures or XP; if \code{history} is down during a defeat, \code{RunResetService} still completes archiving and unlocks the next run while \code{history} catches up asynchronously.
+\textbf{Important Failure and Invalid-Input Cases.}
+(1)~Calling \ep{POST /api/teams} with duplicate IDs, >3 members, or a foreign \code{owned\_id} fails with \code{400 VALIDATION\_ERROR} (\code{DUPLICATE\_MEMBER}, \code{TEAM\_SIZE}, \code{NOT\_OWNED}); starting a battle with another player's \code{team\_id} returns \code{404 NOT\_FOUND}.
+(2)~Sending forged fields such as \code{\{"action":"attack","outcome":"victory"\}} returns \code{400} due to strict Jackson deserialization.
+(3)~If \code{monsters} or \code{history} is unavailable when a battle ends, the \code{battle\_completions} outbox retains pending flags and retries idempotently; on defeat, \code{RunResetService} does not wait on \code{history} to unlock the next run.
 
 % =====================================================================
 \section{Testing}
 % =====================================================================
 
-Verification combines four complementary layers: unit/service JUnit tests, frontend Vitest tests, Bruno API suites (component, integration, E2E, and access-security), and Locust load testing. All collections, Postman-compatible JSON exports, and Locust scripts reside in \code{docs/tests/} and \code{docs/locust/}, with step-by-step execution instructions in \code{README.md}.
+Testing spans four layers: backend JUnit/\code{@QuarkusTest}, frontend Vitest, Bruno API suites (component, integration, E2E, access-security), and Locust performance tests. All Bruno collections, Postman-compatible JSON exports, and Locust files live in \code{docs/tests/} and \code{docs/locust/}, with reproduction commands in \code{README.md}.
 
 \subsection{Component, Integration, and End-to-End Suites}
 
 \textbf{Isolated Component Testing (All 6 Microservices).}
-All six microservices (exceeding the minimum of three) are tested in isolation at two levels:
+All six microservices (exceeding the required minimum of three) are tested in isolation:
 \begin{itemize}
-  \item \textbf{JUnit / \code{@QuarkusTest} (\ok{276 / 276 passed}):} \code{auth} (93), \code{players} (25), \code{monsters} (15), \code{teams} (17), \code{encounters} (98), and \code{history} (28). Each module starts a throwaway PostgreSQL container via Quarkus Dev Services and replaces downstream REST clients with \code{@InjectMock} stubs plus fixed clocks/seeds (\code{FixedSeedSource}, \code{TestTime}), enabling deterministic testing of every battle ability, hash-chain tampering, outbox retries, and mid-saga recovery (\code{BattleApiTest}, \code{PlayersResourceTest}).
-  \item \textbf{Bruno Component Suite (\ok{203 / 203 passed}):} Targets each service directly over HTTPS on \code{127.0.0.1:9001}--\code{9006} (\code{docker-compose.\allowbreak test.yml} + \code{component} environment). Every service has an isolated \code{00-setup/} folder that registers a fresh random user, plus dedicated \code{internal/} folders using a separate player and \code{client\_credentials} service token so destructive internal tests (archive, reset, new-run) cannot pollute public cases.
+  \item \textbf{JUnit / \code{@QuarkusTest} (276 / 276 passed):} \code{auth} (93), \code{players} (25), \code{monsters} (15), \code{teams} (17), \code{encounters} (98), and \code{history} (28). Each module launches an isolated PostgreSQL instance via Quarkus Dev Services and stubs downstream REST clients with \code{@InjectMock} plus deterministic clocks/seeds (\code{FixedSeedSource}, \code{TestTime}), verifying every ability, hash-chain tampering, outbox retries, and mid-saga recovery (\code{BattleApiTest}, \code{PlayersResourceTest}).
+  \item \textbf{Bruno Component Suite (203 / 203 passed):} Targets each service directly over HTTPS on \code{127.0.0.1:9001}--\code{9006} (\code{docker-compose.\allowbreak test.yml}, \code{component} environment). Each service uses a fresh random player in \code{00-setup/}, while \code{internal/} suites use a separate player and \code{client\_credentials} service token so destructive operations (archive, reset, new-run) stay isolated from public checks.
 \end{itemize}
 
 \textbf{Gateway Integration, Controlled E2E, and Access-Security Suites.}
 Through the HTTPS gateway (\code{https://localhost:8443}, \code{integration} environment), Bruno runs:
 \begin{itemize}
-  \item \textbf{Integration (\ok{126 / 126 passed}):} Replays every service's public valid and invalid requests through Nginx, verifying TLS, routing, \code{auth\_request}, and cross-service persistence.
-  \item \textbf{Controlled E2E (\ok{53 / 53 passed}):} Exercises both explicit outcomes: \emph{victory} (\code{e2e/01..14}, asserting 4 active monsters, reward capture, and XP/level gains on all 3 starters, plus \ep{/internal/*} and auth negative checks \code{15..17}) and \emph{defeat} (\code{e2e/18..30}, fielding a solo level-1 team until defeat and asserting active collection empty, prior run archived, teams cleared, run \code{lost} with \code{reset\_pending=false}, new \code{current\_run\_id}, and fresh 10-starter pool).
-  \item \textbf{Access Security (\ok{34 / 34 passed}: 17 component + 17 gateway):} Verifies 300\,s token expiry, malformed/unsigned/tampered JWT rejection (\code{401} with \code{WWW-Authenticate: Bearer}), refresh rotation, consumed-token reuse family revocation, independent session isolation, and idempotent logout.
+  \item \textbf{Integration (126 / 126 passed):} Executes all public valid and invalid requests across every service through Nginx, verifying TLS, routing, \code{auth\_request}, and cross-service persistence.
+  \item \textbf{Controlled E2E (53 / 53 passed):} Verifies both explicit outcomes: \emph{victory} (\code{e2e/01..14}, asserting 4 active monsters, wild capture, and XP/level gains on all 3 starters, plus \ep{/internal/*} and auth negative checks \code{15..17}) and \emph{defeat} (\code{e2e/18..30}, fielding a solo level-1 team until defeat and asserting empty active collection, archived prior run, zero teams, run \code{lost} with \code{reset\_pending=false}, new \code{current\_run\_id}, and fresh 10-starter pool).
+  \item \textbf{Access Security (34 / 34 passed: 17 component + 17 gateway):} Verifies 300\,s access-token expiry, unsigned/tampered JWT rejection (\code{401} with \code{WWW-Authenticate: Bearer}), refresh rotation, consumed-token reuse family revocation, session isolation, and idempotent logout.
 \end{itemize}
 
 \textbf{Test Design Beyond 2xx Status Codes.}
-Assertions verify persisted state, domain invariants, and error contracts rather than HTTP status codes alone: e.g., \code{MonstersResourceTest} and Bruno \code{services/monsters/\allowbreak internal/09..10b} assert exact stored \code{xp} and \code{level} on \emph{every} affected monster before and after an idempotent XP replay; \code{TeamsResourceTest} verifies local rejection of >50 member IDs (\code{400}, no downstream fan-out); \code{BattleApiTest} verifies decoupled run reset when \code{history} is down and idempotent mid-saga resumption when \code{players.newRun} fails; \code{HashChainTest} proves that direct SQL modification triggers PostgreSQL's append-only guard and breaks \ep{GET /api/history/verify}. Frontend Vitest (\ok{16 / 16 passed}) verifies single-flight token refresh, multi-tab lock coordination, and logout-vs-refresh race safety.
+Assertions check persisted state and domain invariants rather than status codes alone: \code{MonstersResourceTest} and Bruno \code{services/monsters/\allowbreak internal/09..10b} compare exact stored \code{xp} and \code{level} on \emph{every} affected monster before and after an XP replay; \code{TeamsResourceTest} verifies local rejection of >50 member IDs (\code{400}, no downstream fan-out); \code{BattleApiTest} checks decoupled run reset during \code{history} outages and mid-saga recovery when \code{players.newRun} fails; \code{HashChainTest} proves that SQL updates trigger PostgreSQL's append-only guard and break \ep{GET /api/history/verify}. Frontend Vitest (16 / 16 passed) verifies single-flight token refresh, multi-tab lock coordination, and logout-vs-refresh race safety.
 
 \subsection{Performance Testing (Locust)}
 
-Locust (\code{docs/locust/locustfile.py}) targets the \textbf{gateway only} (\code{https://localhost:8443}) using 30 concurrent virtual users (spawn rate 5/s, 60\,s duration, 1--3\,s think time). We selected the endpoints dominating real player sessions and cross-service fan-out: authentication burst (\ep{/register}, \ep{/token}), run initialization (\ep{/starters}, \ep{POST /api/teams}), catalogue and sprite reads (weight~5), collection reads (weight~3), encounter listing and full multi-turn battles (weight~2 each), team validation/updates (weight~1), and history + \ep{/api/history/verify} (weight~2). Virtual users track token expiry and proactively refresh 30\,s before the 300\,s TTL elapses; any unexpected \code{401} is recorded honestly as a failure before refreshing and retrying once.
+Locust (\code{docs/locust/locustfile.py}) targets the \textbf{gateway only} (\code{https://localhost:8443}) with 30 concurrent virtual users (spawn rate 5/s, 60\,s run, 1--3\,s think time). Selected endpoints represent the real gameplay hot path and multi-service fan-out: auth burst (\ep{/register}, \ep{/token}), run setup (\ep{/starters}, \ep{POST /api/teams}), catalogue/sprites (weight~5), collection reads (weight~3), encounters and multi-turn battles (weight~2 each), team validation/updates (weight~1), and history + \ep{/api/history/verify} (weight~2). Virtual users proactively refresh tokens 30\,s before the 300\,s TTL elapses; any unexpected \code{401} is recorded honestly as a failure before refreshing and retrying once.
 
 \begin{table}[H]
 \centering
-\caption{Locust gateway performance benchmark: Phase~2 final (01/12/2026, \code{docs/locust/results/run\_stats.csv}) vs.\ Phase~1 baseline (09/11/2026). All latencies in ms.}
+\caption{Locust gateway performance benchmark (30 virtual users, 60\,s, \code{docs/locust/results/run\_stats.csv}). All latencies in ms.}
 \label{tab:locust}
 \footnotesize
-\begin{tabularx}{\linewidth}{@{}L{4.8cm}R{1.05cm}R{1.15cm}R{0.95cm}R{1.0cm}R{0.95cm}R{1.1cm}R{1.1cm}@{}}
+\begin{tabularx}{\linewidth}{@{}Y R{1.05cm} R{1.35cm} R{1.2cm} R{1.4cm} R{1.35cm} R{1.5cm} R{1.05cm}@{}}
 \toprule
-\textbf{Endpoint (P2 Final Run)} & \textbf{Reqs} & \textbf{Fail} & \textbf{p50} & \textbf{Avg} & \textbf{p95} & \textbf{p99} & \textbf{Req/s} \\
+\textbf{Endpoint} & \textbf{Reqs} & \textbf{Fail} & \textbf{p50} & \textbf{Avg} & \textbf{p95} & \textbf{p99} & \textbf{Req/s} \\
 \midrule
 \ep{POST /api/battles/current/actions} & 1,684 & 0 & 15 & 31.0 & 97 & 260 & 28.35 \\
 \ep{GET /images/monsters/[file]}       & 240   & 0 & 8  & 13.9 & 59 & 120 & 4.04 \\
@@ -600,18 +589,17 @@ Locust (\code{docs/locust/locustfile.py}) targets the \textbf{gateway only} (\co
 \ep{POST /api/battles} (start)         & 103   & 0 & 52 & 88.1 & 260 & 450 & 1.73 \\
 \ep{GET /api/history} + \ep{/[id]} + \ep{/verify} & 187 & 0 & 16--22 & 20--34 & 37--130 & 82--230 & 3.15 \\
 \ep{POST /api/teams/validate}          & 48    & 0 & 29 & 50.4 & 180 & 250 & 0.81 \\
-\ep{POST /api/players/me/starters} + \ep{POST /teams} & 76 & 0 & 140--200 & 199--244 & 650--820 & 850--1000 & 1.28 \\
-\ep{POST /api/auth/register} + \ep{/token} (bcrypt) & 60 & 0 & 2,000 & 1,921--1,990 & 3,100 & 3,100--3,200 & 1.01 \\
-\emph{Other reads} (\code{abilities}, \code{elements}, \code{starters}, \code{PUT team}) & 208 & 0 & 14--94 & 28--133 & 110--420 & 180--540 & 3.50 \\
+\ep{POST /starters} + \ep{POST /teams} & 76 & 0 & 140--200 & 199--244 & 650--820 & 850--1000 & 1.28 \\
+\ep{POST /register} + \ep{/token} (bcrypt) & 60 & 0 & 2,000 & 1921--1990 & 3,100 & 3100--3200 & 1.01 \\
+\emph{Other} (\code{abilities}, \code{elements}, \code{PUT team}) & 208 & 0 & 14--94 & 28--133 & 110--420 & 180--540 & 3.50 \\
 \midrule
-\textbf{P2 Aggregated (01/12/2026)} & \textbf{3,719} & \ok{0 (0.00\%)} & \textbf{16} & \textbf{68.6} & \textbf{170} & \textbf{1,800} & \textbf{62.61} \\
-\textbf{P1 Baseline (09/11/2026)}   & \textbf{11,667} & \warn{23 (0.20\%)} & \textbf{61} & --- & \textbf{1,100} & \textbf{4,100} & \textbf{$\approx$65.0} \\
+\textbf{Aggregated} & \textbf{3,719} & \textbf{0 (0.00\%)} & \textbf{16} & \textbf{68.6} & \textbf{170} & \textbf{1,800} & \textbf{62.61} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \textbf{Key Observations.}
-Despite adding gateway \code{auth\_request}, AES-256-GCM encryption, and hash-chain verification in Phase~2, eliminating N+1 queries in \code{monsters}/\code{teams}, excluding 4xx errors from circuit breakers, and locking battles with a 256-stripe table eliminated all 23 Phase~1 \code{503} failures and lowered median latency from 61\,ms to \textbf{16\,ms} (\code{p95} from 1,100\,ms to \textbf{170\,ms}). Only registration and login show $\sim$2\,s latency under concurrent startup bursts due to deliberate bcrypt cost-12 password hashing (executed once per session).
+With every security layer active (gateway \code{auth\_request}, local RS256 verification, AES-256-GCM encryption, and SHA-256 hash-chain verification), the system sustained \textbf{62.61 req/s} with \textbf{0.00\% failures} and \textbf{16\,ms median latency} (\code{p95} 170\,ms). Battle actions---the dominant gameplay hot path---resolved in \textbf{15\,ms median} (\code{p95} 97\,ms) thanks to the in-memory Battle Engine, 256-stripe locking, and batched queries in \code{monsters} and \code{teams}. Only registration and login exhibit $\sim$2\,s latency under concurrent startup bursts due to deliberate bcrypt cost-12 password hashing (executed once per session).
 
 % =====================================================================
 \section{Security --- Data}
@@ -619,13 +607,13 @@ Despite adding gateway \code{auth\_request}, AES-256-GCM encryption, and hash-ch
 
 \subsection{Non-Login Input Validation and Sanitization}
 
-Beyond authentication credentials, every service enforces strict JSON deserialization (\code{quarkus.jackson.\allowbreak fail-on-unknown-properties=true}, rejecting unexpected fields such as forged battle outcomes with \code{400}), parameterized Hibernate/Panache queries (preventing SQL injection), and a 16\,KB request body cap at the Nginx gateway (\code{413}). Two representative non-login inputs illustrate our server-side validation pipeline:
+Across all services, strict JSON deserialization (\code{quarkus.jackson.\allowbreak fail-on-unknown-properties=true}) rejects unknown fields with \code{400}, Hibernate/Panache uses parameterized queries exclusively, and Nginx enforces a 16\,KB request body limit (\code{413}). Two representative non-login inputs illustrate our validation and sanitization checks:
 
 \begin{enumerate}
   \item \textbf{Team Specification (\code{teams}, \ep{POST /api/teams}, \ep{PUT /api/teams/\{id\}}):}
-  Represents a player-chosen lineup name and ordered list of monster UUIDs. \code{TeamValidator} validates the name against 1--30 characters matching \code{[A-Za-z0-9 \_-]+} (blocking HTML/script tags, quotes, and control characters) and executes \code{hasValidMemberShape()} \emph{before} contacting \code{monsters}, locally rejecting null lists, >3 entries, null elements, or duplicate UUIDs (preventing amplification DoS via oversized ID arrays). Only well-formed lists trigger a single batched call to \code{monsters} verifying ownership, \code{active} status, and single-run membership, while PostgreSQL advisory locks serialize per-player updates and cap saved teams at~5.
+  Represents a player's lineup name and ordered list of owned monster UUIDs. \code{TeamValidator} validates the name against 1--30 characters matching \code{[A-Za-z0-9 \_-]+} (blocking HTML/script tags, quotes, and control characters) and executes \code{hasValidMemberShape()} locally \emph{before} calling \code{monsters}, rejecting null lists, >3 entries, null elements, or duplicate UUIDs (preventing amplification DoS via oversized ID arrays). Only valid shapes proceed to a single batched ownership/active-status check in \code{monsters}, while PostgreSQL advisory locks serialize per-player mutations and enforce the 5-team cap.
   \item \textbf{Monster Nickname (\code{monsters}, \ep{PATCH /api/collection/\{owned\_id\}}):}
-  Represents free-form text displayed in the UI for an owned monster (\code{US-13}). \code{CollectionService} trims leading/trailing whitespace, normalizes blank strings to \code{null} (clearing the nickname), enforces length $\le 30$ and strict allow-list regex \code{\textasciicircum[A-Za-z0-9 \_'-]+\$} (returning \code{400 VALIDATION\_ERROR} on any angle bracket or special character), verifies the monster is not archived (\code{409}), and scopes the query by \code{(owned\_id, player\_id)} (\code{404} on foreign IDs). On the client, React renders text nodes without \code{dangerouslySetInnerHTML}, reinforced by an HTTP \code{Content-Security-Policy} header (\code{script-src 'self'}).
+  Represents user-defined text rendered in the web UI (\code{US-13}). \code{CollectionService} trims surrounding whitespace, normalizes blank input to \code{null} (clearing the nickname), enforces length $\le 30$ and strict allow-list regex \code{\textasciicircum[A-Za-z0-9 \_'-]+\$} (\code{400 VALIDATION\_ERROR} on any angle bracket or special character), rejects archived monsters (\code{409}), and scopes the update by \code{(owned\_id, player\_id)} (\code{404} on foreign ownership). On the frontend, React renders text without \code{dangerouslySetInnerHTML}, reinforced by an HTTP \code{Content-Security-Policy} header (\code{script-src 'self'}).
 \end{enumerate}
 
 \subsection{Sensitive Data Protected at Rest}
@@ -634,73 +622,72 @@ Beyond authentication credentials, every service enforces strict JSON deserializ
 \centering
 \caption{Sensitive data protected at rest, owning datastore, and enforcement layer.}
 \label{tab:data-rest}
-\footnotesize
-\begin{tabularx}{\linewidth}{@{}L{2.7cm}L{2.1cm}L{2.8cm}Y@{}}
+\small
+\begin{tabularx}{\linewidth}{@{}L{2.7cm}L{2.3cm}L{3.1cm}Y@{}}
 \toprule
 \textbf{Sensitive Datum} & \textbf{Datastore} & \textbf{Protection Mechanism} & \textbf{Where Applied \& Rationale} \\
 \midrule
-Account password & \code{auth-db} (\code{accounts}) & \code{bcrypt} (cost 12) + common-password denylist & \code{PasswordHasher} in \code{auth} before INSERT; plaintext never stored or logged. \\
-Account username & \code{auth-db} (\code{accounts}) & AES-256-GCM ciphertext + HMAC-SHA256 blind index & \code{UsernameCrypto} in \code{auth} (random 12-byte IV per write); blind index supports constant-time lookup and denied-login audit correlation without plaintext PII. \\
-Refresh tokens & \code{auth-db} (\code{refresh\_tokens}) & SHA-256 digest of 256-bit random opaque secret & \code{RefreshTokenService} in \code{auth}; database compromise cannot mint new sessions. \\
-Battle history records & \code{history-db} (\code{battle\_records}) & Append-only PG trigger + per-player SHA-256 hash chain & \code{V2\_\_append\_only.sql} rejects \code{UPDATE}/\code{DELETE}; \code{HashChain} links canonical JSON records under a row-locked \code{chain\_heads} entry. \\
-All DB connections & All 6 PG~17 DBs & Mandatory TLS (\code{hostssl} in \code{pg\_hba.conf}) + isolated \code{<svc>-db-net} & \code{infra/postgres/pg\_hba.conf} rejects plaintext (\code{hostnossl reject}); each DB is unreachable from any other service. \\
+Account password & \code{auth-db} (\code{accounts}) & \code{bcrypt} (cost 12) + common-password denylist & \code{PasswordHasher} in \code{auth} before INSERT; plaintext is never persisted or logged. \\
+Account username & \code{auth-db} (\code{accounts}) & AES-256-GCM ciphertext + HMAC-SHA256 blind index & \code{UsernameCrypto} in \code{auth} (random 12-byte IV per write); blind index supports lookup and denied-login audit correlation without plaintext PII. \\
+Refresh tokens & \code{auth-db} (\code{refresh\_tokens}) & SHA-256 digest of 256-bit random opaque secret & \code{RefreshTokenService} in \code{auth}; DB leakage cannot mint new sessions. \\
+Battle history records & \code{history-db} (\code{battle\_records}) & Append-only PG trigger + per-player SHA-256 hash chain & \code{V2\_\_append\_only.sql} rejects \code{UPDATE}/\code{DELETE}; \code{HashChain} chains canonical JSON records under row-locked \code{chain\_heads}. \\
+All DB connections & All 6 PG~17 DBs & Mandatory TLS (\code{hostssl} in \code{pg\_hba.conf}) + isolated \code{<svc>-db-net} & \code{infra/postgres/pg\_hba.conf} rejects non-TLS connections (\code{hostnossl reject}); each DB is unreachable from other services. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Credentials and Secrets Handling}
+\subsection{Credentials and Secrets Management}
 
-Zero credentials, private keys, or certificates are committed to Git (\code{.gitignore} blocks \code{.env}, \code{.test-secrets/}, and \code{tamer-ca.crt}). On first startup, the one-shot \code{init-secrets} container (\code{network\_mode: none}) generates a local CA, per-container TLS certificates, an RS256 keypair, AES-256-GCM and HMAC keys, unique PostgreSQL passwords per service, and per-caller OAuth2 client secrets into a private Docker volume. Docker Compose mounts only the exact files each container needs, read-only (\code{:ro}): for example, the RS256 private key and \code{username-enc-key} are mounted solely into \code{auth}, and \code{tamer.service-client.*} secrets are omitted from services that make no outbound service calls. Every container runs non-root with \code{read\_only: true}, \code{cap\_drop: ALL}, and memory/PID limits.
+No credentials, private keys, or certificates are committed to Git (\code{.gitignore} excludes \code{.env}, \code{.test-secrets/}, and \code{tamer-ca.crt}). On first start, the one-shot \code{init-secrets} container (\code{network\_mode: none}) generates a local CA, per-container TLS certificates, an RS256 keypair, AES-256-GCM and HMAC keys, unique PostgreSQL passwords per service, and per-caller OAuth2 client secrets into a private Docker volume. Compose mounts only the minimum required files read-only (\code{:ro}) into each container: the RS256 private key and \code{username-enc-key} are mounted solely into \code{auth}, and \code{tamer.service-client.*} secrets are omitted from services that make no outbound service calls. All containers run non-root with \code{read\_only: true}, \code{cap\_drop: ALL}, and memory/PID limits.
 
 % =====================================================================
 \section{Security --- Authentication and Authorization}
 % =====================================================================
 
-\subsection{OAuth2 / JWT Architecture and Rationale}
+\subsection{OAuth2 / JWT Organization and Rationale}
 
-We adopt a \textbf{defense-in-depth hybrid model} combining \textbf{centralized edge enforcement} with \textbf{distributed local JWT verification}:
+We implement a \textbf{defense-in-depth hybrid model} combining centralized perimeter validation with distributed local JWT verification:
 \begin{itemize}
-  \item \textbf{Edge (Gateway):} For every protected \ep{/api/*} request, Nginx executes an internal HTTPS \code{auth\_request} subrequest to \code{auth} (\ep{GET /internal/auth/authorize}), passing the original method, URI, and \code{Authorization} header. If valid, \code{auth} returns \code{204} with \code{X-Auth-Subject: <player\_id>}; Nginx records that verified subject in its JSON audit log, strips \code{X-Auth-Subject} before proxying upstream, and forwards the original Bearer token. If \code{auth} is unreachable, Nginx fails closed with \code{503}.
-  \item \textbf{Services (Distributed):} Every microservice independently verifies the RS256 signature, issuer, audience, expiry, and role locally via SmallRye JWT and \code{AccessPolicyFilter}.
+  \item \textbf{Centralized Edge Check (Gateway):} For every protected \ep{/api/*} request, Nginx executes an internal HTTPS \code{auth\_request} subrequest to \code{auth} (\ep{GET /internal/auth/authorize}). On success, \code{auth} returns \code{204} with \code{X-Auth-Subject: <player\_id>}; Nginx logs that verified subject in its JSON audit stream, strips \code{X-Auth-Subject} upstream, and forwards the original Bearer token. If \code{auth} is unreachable, Nginx fails closed with \code{503}.
+  \item \textbf{Distributed Local Verification (Services):} Every microservice independently verifies the RS256 signature, issuer, audience, expiry, and role locally via SmallRye JWT and \code{AccessPolicyFilter}.
 \end{itemize}
-Both enforcement points read the \textbf{same canonical 52-rule policy table} (\code{backend/security/access-policy.json}), packaged into each service at build time and verified verbatim in CI (\code{scripts/check-policy-sync.sh}). This design gives us a single auditable choke point at the perimeter while ensuring that internal network traffic remains zero-trust.
+Both enforcement points evaluate the \textbf{same canonical 52-rule policy} (\code{backend/security/access-policy.json}), packaged into every service at build time and verified verbatim by \code{scripts/check-policy-sync.sh}. This provides a single auditable perimeter while maintaining zero-trust verification inside the internal network.
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[scale=0.84, every node/.style={transform shape}]
-  \lifeline{0.0}{Browser / Client}{-5.4}
-  \lifeline{3.6}{Nginx Gateway}{-5.4}
-  \lifeline{7.6}{auth Service}{-5.4}
-  \lifeline{11.6}{Target Service}{-5.4}
+\begin{tikzpicture}[scale=0.88, every node/.style={transform shape}]
+  \lifeline{0.0}{Browser / Client}{-6.9}
+  \lifeline{4.2}{Nginx Gateway}{-6.9}
+  \lifeline{8.6}{auth Service}{-6.9}
+  \lifeline{13.0}{Target Service}{-6.9}
 
-  \smsg{0.0}{3.6}{-0.70}{POST /api/auth/token (grant\_type=password)}
-  \smsg{3.6}{7.6}{-0.98}{HTTPS proxy (rate-limited 10r/m)}
-  \srmsg{7.6}{0.0}{-1.38}{200 \{access\_token (RS256, 300s), refresh\_token (opaque)\}}
+  \smsg{0.0}{4.2}{-0.85}{POST /api/auth/token (password)}
+  \smsg{4.2}{8.6}{-1.42}{HTTPS proxy (rate-limited 10r/m)}
+  \srmsg{8.6}{0.0}{-2.02}{200 \{access\_token (RS256, 300s), refresh\_token (opaque)\}}
 
-  \smsg{0.0}{3.6}{-1.95}{GET /api/collection + Authorization: Bearer <jwt>}
-  \smsg{3.6}{7.6}{-2.28}{auth\_request: GET /internal/auth/authorize}
-  \srmsg{7.6}{3.6}{-2.62}{204 No Content + X-Auth-Subject: <player\_id>}
-  \smsg{3.6}{11.6}{-2.98}{HTTPS proxy (strip X-Auth-Subject, keep Bearer)}
-  \srmsg{11.6}{0.0}{-3.38}{200 OK (local RS256 + policy + sub ownership check)}
+  \smsg{0.0}{4.2}{-2.72}{GET /api/collection (Bearer <jwt>)}
+  \smsg{4.2}{8.6}{-3.32}{auth\_request: GET /internal/auth/authorize}
+  \srmsg{8.6}{4.2}{-3.92}{204 No Content + X-Auth-Subject: <player\_id>}
+  \smsg{4.2}{13.0}{-4.52}{HTTPS proxy (strip X-Auth-Subject, keep Bearer)}
+  \srmsg{13.0}{0.0}{-5.12}{200 OK (local RS256 + policy + sub ownership check)}
 
-  \smsg{0.0}{7.6}{-4.02}{POST /api/auth/token (grant\_type=refresh\_token)}
-  \srmsg{7.6}{0.0}{-4.40}{200 rotated pair (old revoked; reuse revokes entire family)}
-
-  \smsg{0.0}{7.6}{-4.92}{POST /api/auth/logout (refresh\_token) -> 204 family revoked}
+  \smsg{0.0}{8.6}{-5.82}{POST /api/auth/token (refresh\_token) $\to$ 200 rotated pair}
+  \smsg{0.0}{8.6}{-6.48}{POST /api/auth/logout (refresh\_token) $\to$ 204 family revoked}
 \end{tikzpicture}
-\caption{Authentication, edge + distributed JWT authorization, refresh rotation, and server-side logout.}
+\caption{OAuth2/JWT login, edge + distributed authorization, refresh rotation, and server-side logout.}
 \label{fig:authflow}
 \end{figure}
 
-\subsection{Token Validation, Key Distribution, Expiry, and Payload Format}
+\subsection{Validation, Key Distribution, Expiry, and Access-Token Payload}
 
-\textbf{Keys and Validation.}
-\code{auth} (\code{TokenIssuer}) signs JWTs with RS256 (\code{kid: "tamer-1"}) using an RSA private key readable only by \code{auth}. The matching public key is mounted read-only into all six services for offline signature verification. Every verifier checks algorithm (\code{alg:none} and HS256 rejected), signature, \code{iss == "tamer-auth"}, \code{aud} (\code{tamer-api} for public player routes, \code{tamer-internal} for service routes), \code{exp} (300\,s TTL), \code{sub}, and \code{groups}. Missing or invalid tokens return \code{401} with \code{WWW-Authenticate: Bearer}; wrong role returns \code{403}.
+\textbf{Keys and Verification.}
+\code{auth} (\code{TokenIssuer}) signs tokens with RS256 (\code{kid: "tamer-1"}) using an RSA private key readable only by \code{auth}; the corresponding public key is mounted read-only into all six services. Every verifier checks algorithm (\code{alg:none} and HS256 rejected), signature, \code{iss == "tamer-auth"}, \code{aud} (\code{tamer-api} for public routes, \code{tamer-internal} for internal service routes), \code{exp} (300\,s TTL), \code{sub}, and \code{groups}. Invalid or missing tokens return \code{401} with \code{WWW-Authenticate: Bearer}; wrong roles return \code{403}.
 
 \textbf{Expiry and Session Lifecycle.}
-Access tokens expire after \textbf{300 seconds}. Player sessions renew seamlessly via opaque rotating refresh tokens (7-day absolute family lifetime, stored as SHA-256 hashes in \code{auth-db}; a 24\,h scheduler purges expired rows). Presenting a previously consumed refresh token triggers reuse detection: the entire token family is revoked in a committed transaction before returning \code{400 invalid\_grant}. \ep{POST /api/auth/logout} idempotently revokes the session family (\code{204}). Failed logins incur a 15-minute account backoff after 5 consecutive wrong passwords (\code{LoginBackoffService}).
+Access tokens expire after \textbf{300 seconds}. Player sessions rotate opaque refresh tokens (7-day absolute family lifetime, stored only as SHA-256 hashes; expired rows purged every 24\,h). Reusing a consumed refresh token triggers family revocation committed before returning \code{400 invalid\_grant}. \ep{POST /api/auth/logout} idempotently revokes the family (\code{204}). Five consecutive wrong passwords trigger a 15-minute backoff (\code{LoginBackoffService}).
 
-\begin{minipage}[t]{0.47\linewidth}
+\vspace{0.3em}
+\noindent\begin{minipage}[t]{0.47\linewidth}
 \textbf{Actual Player Access-Token Format:}
 \begin{lstlisting}
 // Header
@@ -718,54 +705,55 @@ Access tokens expire after \textbf{300 seconds}. Player sessions renew seamlessl
 }
 \end{lstlisting}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.50\linewidth}
+\begin{minipage}[t]{0.49\linewidth}
 \textbf{Claim Semantics:}
-\begin{itemize}\footnotesize
-  \item \code{iss}: fixed token issuer (\code{"tamer-auth"}).
+\begin{itemize}\small
+  \item \code{iss}: fixed issuer (\code{"tamer-auth"}).
   \item \code{aud}: strict scope separation (\code{tamer-api} for players; \code{tamer-internal} for \code{client\_credentials} service tokens).
-  \item \code{sub}: immutable \code{player\_id} UUID (or service \code{client\_id} for internal tokens).
+  \item \code{sub}: immutable \code{player\_id} UUID (or service \code{client\_id}).
   \item \code{upn}: normalized username (or \code{client\_id}).
   \item \code{groups}: RBAC role (\code{"player"} or \code{"service"}).
   \item \code{iat}, \code{exp}, \code{jti}: issued-at, 300\,s expiry, unique token ID.
 \end{itemize}
 \end{minipage}
+\vspace{0.3em}
 
-\textbf{Preventing Cross-Player Access (Anti-IDOR).}
-Every public endpoint derives the acting player's UUID strictly from the verified JWT \code{sub} claim (\code{CurrentPlayer.id()}); no client-supplied \code{player\_id} is accepted on public routes. Every repository lookup and mutation in \code{players}, \code{monsters}, \code{teams}, \code{encounters}, and \code{history} filters on \code{(resource\_id, player\_id)}, returning \code{404 NOT\_FOUND} whenever a resource belongs to another player (verified by 8 dedicated IDOR checks in \code{scripts/security-check.sh}).
+\textbf{Preventing Cross-Player Modification (Anti-IDOR).}
+Every public endpoint derives the acting player's UUID strictly from the verified JWT \code{sub} claim (\code{CurrentPlayer.id()}); no client-supplied \code{player\_id} is accepted on public routes. All reads and mutations in \code{players}, \code{monsters}, \code{teams}, \code{encounters}, and \code{history} scope queries by \code{(resource\_id, player\_id)}, returning \code{404 NOT\_FOUND} on ownership mismatch (verified by 8 dedicated IDOR checks in \code{scripts/security-check.sh}).
 
 % =====================================================================
 \section{Security --- Analyses}
 % =====================================================================
 
-Automated security analysis covers source code, dependencies, container images, infrastructure configuration, and runtime behavior on every push and pull request in \code{.github/workflows/ci.yml} (reproducible locally via the commands in \code{README.md} and \code{docs/security/README.md}).
+Automated security gates inspect source code, dependencies, container images, infrastructure configuration, and runtime behavior on every push and pull request in \code{.github/workflows/ci.yml} (reproducible locally via \code{README.md} and \code{docs/security/README.md}).
 
 \begin{itemize}
-  \item \textbf{SAST (Semgrep \code{1.182.0}):} Scans Java, TypeScript, React, Dockerfiles, secrets, and OWASP Top~10 rulesets (\code{p/java}, \code{p/typescript}, \code{p/react}, \code{p/dockerfile}, \code{p/secrets}, \code{p/owasp-top-ten}). Latest run (\code{46863746014}): \textbf{367 rules on 497 files, \ok{0 findings}} (0 ERROR, 0 WARNING).
-  \item \textbf{Dependencies (Trivy \code{0.76.0} \code{fs} + Dependabot):} Offline Maven/npm/pip vulnerability scan across 10 lockfiles/POMs: \ok{0 CRITICAL, 0 HIGH}; frontend \code{npm audit --omit=dev}: \ok{0 vulnerabilities}. \code{.github/\allowbreak dependabot.yml} schedules weekly grouped minor/patch updates with a 7-day cooldown.
-  \item \textbf{Container Images \& Config (Trivy \code{0.76.0} \code{image} \& \code{config}):} Scans all \textbf{15 built images} (our automated container scanner equivalent to Docker Scout) and all 10 Dockerfiles/Compose files: \ok{0 CRITICAL, 0 HIGH} vulnerabilities, \ok{0 misconfigurations}, and \ok{0 active} \code{.trivyignore} exceptions.
-  \item \textbf{Runtime Self-Attack \& Audit Verification:} \code{scripts/security-check.sh} (\ok{47/47 passed}: SQLi, JWT forgery, IDOR, \ep{/internal/*} and \ep{/q/*} blocking, forged actions, concurrency races, 413 body limit, XSS/CSP, TLS 1.2+) and \code{scripts/check-audit-log.sh} (\ok{18/18 passed}: JSON audit correlation with verified \code{user == player\_id}, zero secret leakage).
+  \item \textbf{SAST (Semgrep \code{1.182.0}):} Runs \code{p/java}, \code{p/typescript}, \code{p/react}, \code{p/dockerfile}, \code{p/secrets}, and \code{p/owasp-top-ten}. Latest run (\code{46863746014}): \textbf{367 rules on 497 files, 0 findings} (0 ERROR, 0 WARNING).
+  \item \textbf{Dependencies (Trivy \code{0.76.0} \code{fs} + Dependabot):} Offline scan across all 10 Maven/npm/pip manifests: \textbf{0 CRITICAL, 0 HIGH}; frontend \code{npm audit --omit=dev}: \textbf{0 vulnerabilities}. \code{.github/\allowbreak dependabot.yml} configures automated monitoring with a 7-day cooldown.
+  \item \textbf{Container Images \& Config (Trivy \code{0.76.0} \code{image} \& \code{config}):} Scans all \textbf{15 built container images} (serving as our automated container vulnerability scanner in place of Docker Scout) and all 10 Dockerfiles/Compose files: \textbf{0 CRITICAL, 0 HIGH}, \textbf{0 misconfigurations}, and \textbf{0 active} \code{.trivyignore} exceptions.
+  \item \textbf{Runtime Self-Attack \& Audit Checks:} \code{scripts/security-check.sh} (\textbf{47/47 passed}: SQLi, JWT forgery, IDOR, \ep{/internal/*} and \ep{/q/*} blocking, forged actions, concurrency races, 413 body limit, XSS/CSP, TLS 1.2+) and \code{scripts/check-audit-log.sh} (\textbf{18/18 passed}: JSON audit correlation with verified \code{user == player\_id}, zero secret leakage).
 \end{itemize}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.92\linewidth]{figures/ci-security-overview.png}
-\caption{GitHub Actions CI summary on branch \code{main} (run \code{46863746014}, commit \code{ca75fa1}): all 8 jobs green, including \code{SAST (Semgrep)} (0 findings / 367 rules), \code{Dependencies (Trivy fs)}, \code{Images (Trivy image)} (0 CRITICAL/HIGH across all 15 images), \code{Misconfigurations (Trivy config)}, and live \code{Compose smoke, API tests and access regression}. Logs and the \code{semgrep} artifact are viewable under the repository's \emph{Actions} tab.}
+\includegraphics[width=0.90\linewidth]{figures/ci-security-overview.png}
+\caption{GitHub Actions CI summary on branch \code{main} (run \code{46863746014}, commit \code{ca75fa1}): all 8 jobs green, including \code{SAST (Semgrep)} (0 findings across 367 rules), \code{Dependencies (Trivy fs)}, \code{Images (Trivy image)} (0 CRITICAL/HIGH across all 15 images), \code{Misconfigurations (Trivy config)}, and live \code{Compose smoke, API tests and access regression}. Full logs and the \code{semgrep} artifact are viewable in the repository's \emph{Actions} tab.}
 \label{fig:ci-overview}
 \end{figure}
 
 \begin{table}[H]
 \centering
-\caption{Container image vulnerability overview (Trivy \code{0.76.0}, CI run \code{46863746014}) and key findings resolved.}
+\caption{Container image vulnerability overview (Trivy \code{0.76.0}, CI run \code{46863746014}) and resolved findings.}
 \label{tab:sec-triage}
-\footnotesize
-\begin{tabularx}{\linewidth}{@{}L{3.5cm}L{2.8cm}C{1.5cm}Y@{}}
+\small
+\begin{tabularx}{\linewidth}{@{}L{3.5cm}L{3.0cm}C{1.5cm}Y@{}}
 \toprule
-\textbf{Scanned Images / Scope} & \textbf{Base OS} & \textbf{CRIT / HIGH} & \textbf{Resolved Findings \& Hardening Applied} \\
+\textbf{Scanned Scope} & \textbf{Base OS / Tool} & \textbf{CRIT / HIGH} & \textbf{Resolved Findings \& Hardening Applied} \\
 \midrule
-6 backend services (\code{auth}..\code{history}) & Red Hat UBI 9.9 (\code{openjdk-21}) & \ok{0 / 0} & Imported \code{jackson-bom:2.22.4} (4 Jackson CVEs); added \code{microdnf -y update}; upstream UBI9 fixed \code{krb5-libs} (14 CVEs), allowing \code{.trivyignore} to be cleared to 0 entries. \\
-6 PostgreSQL DBs (\code{*-db}) & Alpine 3.24.4 (\code{postgres:17.11}) & \ok{0 / 0} & Custom \code{infra/postgres/Dockerfile} strips unused Go \code{gosu} binary (26 Go stdlib CVEs), runs \code{apk upgrade --no-cache}, enforces \code{hostssl}. \\
-\code{gateway}, \code{frontend} & Alpine 3.24.2 (\code{nginx:1.31.7}) & \ok{0 / 0} & Upgraded from \code{1.30.6} to \code{1.31.7-alpine3.24} (resolved 6 nginx CVEs), explicit \code{USER 101}, explicit \code{Host: \$upstream\_host} (Semgrep). \\
-\code{init-secrets} + CI/Compose & Alpine 3.24.4 + GitHub Actions & \ok{0 / 0} & Pinned all Action SHAs (16 Semgrep warnings); added 7-day Dependabot cooldown (7 Semgrep warnings $\to$ 0 total findings). \\
+6 backend services (\code{auth}--\code{history}) & Red Hat UBI 9.9 (\code{openjdk-21}) & \textbf{0 / 0} & Imported \code{jackson-bom:2.22.4} (4 Jackson CVEs); added \code{microdnf -y update}; upstream UBI9 resolved \code{krb5-libs} (14 CVEs), clearing \code{.trivyignore} to 0 entries. \\
+6 PostgreSQL DBs (\code{*-db}) & Alpine 3.24.4 (\code{postgres:17.11}) & \textbf{0 / 0} & Custom \code{infra/postgres/Dockerfile} removes unused Go \code{gosu} binary (26 Go stdlib CVEs), runs \code{apk upgrade --no-cache}, enforces \code{hostssl}. \\
+\code{gateway}, \code{frontend} & Alpine 3.24.2 (\code{nginx:1.31.7}) & \textbf{0 / 0} & Upgraded from \code{1.30.6} to \code{1.31.7-alpine3.24} (6 nginx CVEs fixed), explicit \code{USER 101}, explicit \code{Host: \$upstream\_host} (Semgrep). \\
+\code{init-secrets} + CI/Compose & Alpine 3.24.4 + GitHub Actions & \textbf{0 / 0} & Pinned all Action SHAs (16 Semgrep warnings fixed); added 7-day Dependabot cooldown (7 Semgrep warnings $\to$ 0 total findings). \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -774,33 +762,37 @@ Automated security analysis covers source code, dependencies, container images, 
 \section{Security --- Threat Model}
 % =====================================================================
 
-The complete threat model (25 STRIDE threats with individual controls, tests, and risk decisions) is maintained in \code{THREAT\_MODEL.md}.
+The full threat model (25 STRIDE threats with individual controls, tests, and risk decisions) is maintained in \code{THREAT\_MODEL.md}.
 
 \textbf{Assets, Attack Surfaces, and Trust Boundaries.}
-Key assets are player credentials and encrypted usernames (\code{auth-db}), RS256/AES/HMAC keys and local CA (secrets volume), active/archived collections (\code{monsters-db}), in-memory battles and run state (\code{encounters}), and append-only battle history (\code{history-db}). Attack surfaces are the public HTTPS gateway (\code{127.0.0.1:8443}), the standalone frontend (\code{127.0.0.1:8080}), internal inter-service REST APIs, database connections, and the CI/build supply chain. Four trust boundaries isolate these zones (Figure~\ref{fig:dfd}).
+Key assets are player credentials and encrypted usernames (\code{auth-db}), RS256/AES/HMAC keys and local CA (secrets volume), active/archived collections (\code{monsters-db}), in-memory battles and run state (\code{encounters}), and append-only battle history (\code{history-db}). Attack surfaces are the public HTTPS gateway (\code{127.0.0.1:8443}), standalone frontend (\code{127.0.0.1:8080}), internal REST APIs, database connections, and the CI supply chain. Four trust boundaries isolate these zones (Figure~\ref{fig:dfd}).
 
 \begin{figure}[H]
 \centering
-\begin{tikzpicture}[scale=0.80, every node/.style={transform shape}]
-  \node[ext] (usr) at (0, 0.8) {Browser / Client};
-  \node[ext] (fe)  at (3.9, 1.9) {frontend :8080\\[-1pt]\tiny HTTP + CSP};
-  \node[gw]  (gw)  at (3.9, -0.3) {gateway :8443\\[-1pt]\tiny TLS, CORS, RL, \code{auth\_req}};
-  \node[svc] (svcs) at (8.7, 0.8) {6 Microservices\\[-1pt]\tiny RS256 + Policy + Outbox};
-  \node[db]  (dbs)  at (13.3, 0.8) {6 Isolated PG~17 DBs\\[-1pt]\tiny \code{hostssl} + triggers};
-  \node[ext] (init) at (8.7, -1.7) {init-secrets + CI\\[-1pt]\tiny \code{network\_mode:none}, Semgrep/Trivy};
+\begin{tikzpicture}[scale=0.82, every node/.style={transform shape}]
+  \node[ext] (usr)  at (0.0,  0.9) {Browser / Client};
+  \node[ext] (fe)   at (4.5,  2.1) {frontend :8080\\[-1pt]\normalfont\tiny HTTP + CSP};
+  \node[gw]  (gw)   at (4.5, -0.4) {gateway :8443\\[-1pt]\normalfont\tiny TLS, CORS, RL, \code{auth\_req}};
+  \node[svc] (svcs) at (10.0, 0.9) {6 Microservices\\[-1pt]\normalfont\tiny RS256 + Policy + Outbox};
+  \node[db]  (dbs)  at (14.8, 0.9) {6 Isolated PG~17\\[-1pt]\normalfont\tiny \code{hostssl} + triggers};
+  \node[ext] (init) at (10.0,-2.0) {init-secrets + CI\\[-1pt]\normalfont\tiny \code{network\_mode:none}, Semgrep/Trivy};
 
   \begin{scope}[on background layer]
-    \node[tb, fit=(fe)(gw), label={[font=\sffamily\tiny\bfseries,text=slate]above:TB1 Published (\code{127.0.0.1})}] {};
-    \node[tb, fit=(svcs), label={[font=\sffamily\tiny\bfseries,text=slate]above:TB2 \code{backend} (HTTPS)}] {};
-    \node[tb, fit=(dbs), label={[font=\sffamily\tiny\bfseries,text=slate]above:TB3 \code{<svc>-db-net}}] {};
-    \node[tb, fit=(init), label={[font=\sffamily\tiny\bfseries,text=slate]below:TB4 Build \& Secrets}] {};
+    \node[tb, fit=(fe)(gw), inner sep=9pt,
+          label={[font=\sffamily\scriptsize\bfseries,text=ink]above:TB1 Published (\code{127.0.0.1})}] {};
+    \node[tb, fit=(svcs), inner sep=9pt,
+          label={[font=\sffamily\scriptsize\bfseries,text=ink]above:TB2 \code{backend} (HTTPS)}] {};
+    \node[tb, fit=(dbs), inner sep=9pt,
+          label={[font=\sffamily\scriptsize\bfseries,text=ink]above:TB3 \code{<svc>-db-net}}] {};
+    \node[tb, fit=(init), inner sep=9pt,
+          label={[font=\sffamily\scriptsize\bfseries,text=ink]below:TB4 Build \& Secrets}] {};
   \end{scope}
 
-  \draw[arr] (usr.north east) -- node[above=1pt, sloped, font=\tiny]{1 HTTP} (fe.west);
-  \draw[arr] (usr.south east) -- node[below=1pt, sloped, font=\tiny]{2 HTTPS + JWT} (gw.west);
-  \draw[arr] (gw.east)  -- node[above=1pt, sloped, font=\tiny]{3 HTTPS + JWT} (svcs.south west);
-  \draw[arr] (svcs.east)-- node[above=1pt, font=\tiny]{4 TLS} (dbs.west);
-  \draw[darr](init.north)-- node[right=2pt, font=\tiny]{5 \code{:ro} secrets} (svcs.south);
+  \draw[arr]  (usr.north east) -- node[midway, fill=white, inner sep=1.5pt, font=\sffamily\scriptsize]{1 HTTP} (fe.west);
+  \draw[arr]  (usr.south east) -- node[midway, fill=white, inner sep=1.5pt, font=\sffamily\scriptsize]{2 HTTPS + JWT} (gw.west);
+  \draw[arr]  (gw.east)        -- node[midway, fill=white, inner sep=1.5pt, font=\sffamily\scriptsize]{3 HTTPS + JWT} (svcs.south west);
+  \draw[arr]  (svcs.east)      -- node[midway, fill=white, inner sep=1.5pt, font=\sffamily\scriptsize]{4 TLS} (dbs.west);
+  \draw[darr] (init.north)     -- node[midway, fill=white, inner sep=1.5pt, font=\sffamily\scriptsize]{5 \code{:ro} secrets} (svcs.south);
 \end{tikzpicture}
 \caption{Condensed Data Flow Diagram showing the four trust boundaries (\code{TB1}--\code{TB4}) of \code{THREAT\_MODEL.md}.}
 \label{fig:dfd}
@@ -808,24 +800,24 @@ Key assets are player credentials and encrypted usernames (\code{auth-db}), RS25
 
 \begin{table}[H]
 \centering
-\caption{Highest-priority STRIDE threats, implemented mitigations, and verification status (from \code{THREAT\_MODEL.md}: 25 total --- 21 Covered, 2 Partial, 2 Accepted Gaps; zero unmitigated high-risk gaps).}
+\caption{Highest-priority STRIDE threats, implemented mitigations, and status (\code{THREAT\_MODEL.md}: 25 total --- 21 Covered, 2 Partial, 2 Accepted Gaps; zero unmitigated high-risk gaps).}
 \label{tab:stride}
-\scriptsize
-\begin{tabularx}{\linewidth}{@{}C{0.9cm}L{3.1cm}L{1.4cm}Y L{1.5cm}@{}}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}C{0.9cm}L{3.1cm}L{1.5cm}Y L{1.55cm}@{}}
 \toprule
 \textbf{Cat.} & \textbf{Threat} & \textbf{Boundary} & \textbf{Implemented Mitigation \& Verification} & \textbf{Status} \\
 \midrule
-\textbf{S} & Forged, expired, or \code{alg:none} JWT & TB1 $\to$ TB2 & Gateway \code{auth\_request} + local RS256 verification (\code{iss}/\code{aud}/\code{exp}/\code{groups}); \code{TokenVerificationTest}, Bruno \code{access/04..08}. & \ok{Covered} \\
-\textbf{S} & Refresh token theft / replay & TB1 $\to$ TB2 & SHA-256 hashed rotating opaque tokens; reuse revokes entire family before \code{400}; \code{RefreshAndLogoutTest}, Bruno \code{access/10..17}. & \ok{Covered} \\
-\textbf{T} & Forged battle outcomes or HP & TB1 $\to$ TB2 & Server-side Battle Engine v2 + strict Jackson unknown-property rejection (\code{400}); \code{security-check.sh} \#5. & \ok{Covered} \\
-\textbf{T} & History alteration / deletion & TB2 $\to$ TB3 & PostgreSQL \code{BEFORE UPDATE OR DELETE} trigger + per-player SHA-256 hash chain + \ep{/api/history/verify}; \code{HashChainTest}. & \ok{Covered} \\
-\textbf{T} & Duplicate reward / XP replay & TB2 & Idempotent \code{reward\_grants}/\code{xp\_grants} keyed by \code{encounter\_id}; \code{MonstersResourceTest}, Bruno \code{internal/08..10b}. & \ok{Covered} \\
-\textbf{R} & Unattributed logins / API actions & TB1, TB2 & Entry-point JSON audit logs at \code{gateway} (verified \code{X-Auth-Subject}) and \code{auth} (blind index on denial); \code{check-audit-log.sh} (18/18). & \ok{Covered} \\
-\textbf{I} & Cross-player IDOR / enumeration & TB1 $\to$ TB2 & \code{player\_id} from JWT \code{sub} only; foreign lookups return \code{404}; \code{security-check.sh} \#3. & \ok{Covered} \\
-\textbf{I} & DB dump leaks PII / passwords & TB3 & bcrypt-12 passwords, AES-256-GCM usernames + HMAC blind index, SHA-256 refresh hashes, \code{hostssl}; \code{UsernameCryptoTest}. & \ok{Covered} \\
-\textbf{D} & Brute-force login / API flood & TB1 & Per-IP Nginx rate limits (\code{10r/m} auth, \code{120r/m} \ep{/api/*}), 5-fail/15\,m backoff, 16\,KB body limit; \code{LoginBackoffTest}. & \ok{Covered} \\
-\textbf{E} & Player accesses \ep{/internal/*} or \ep{/q/*} & TB1 $\to$ TB2 & Gateway returns \code{404}; services require \code{role=service} + \code{aud=tamer-internal}; \code{AccessPolicyTest} (all 6 services). & \ok{Covered} \\
-\textbf{I/R} & Localhost HTTP frontend (\#8) / host Docker logs (\#13) & TB1, TB4 & Accepted for single-host academic deployment; production path uses HTTPS frontend + remote WORM log sink. & \warn{Accepted} \\
+\textbf{S} & Forged, expired, or \code{alg:none} JWT & TB1 $\to$ TB2 & Gateway \code{auth\_request} + local RS256 verification (\code{iss}/\code{aud}/\code{exp}/\code{groups}); \code{TokenVerificationTest}, Bruno \code{access/04..08}. & Covered \\
+\textbf{S} & Refresh token theft / replay & TB1 $\to$ TB2 & SHA-256 hashed rotating opaque tokens; reuse revokes entire family before \code{400}; \code{RefreshAndLogoutTest}, Bruno \code{access/10..17}. & Covered \\
+\textbf{T} & Forged battle outcomes or HP & TB1 $\to$ TB2 & Server-side Battle Engine + strict Jackson unknown-property rejection (\code{400}); \code{security-check.sh} \#5. & Covered \\
+\textbf{T} & History alteration / deletion & TB2 $\to$ TB3 & PostgreSQL \code{BEFORE UPDATE OR DELETE} trigger + per-player SHA-256 hash chain + \ep{/api/history/verify}; \code{HashChainTest}. & Covered \\
+\textbf{T} & Duplicate reward / XP replay & TB2 & Idempotent \code{reward\_grants}/\code{xp\_grants} keyed by \code{encounter\_id}; \code{MonstersResourceTest}, Bruno \code{internal/08..10b}. & Covered \\
+\textbf{R} & Unattributed logins / API actions & TB1, TB2 & Entry-point JSON audit logs at \code{gateway} (verified \code{X-Auth-Subject}) and \code{auth} (blind index on denial); \code{check-audit-log.sh} (18/18). & Covered \\
+\textbf{I} & Cross-player IDOR / enumeration & TB1 $\to$ TB2 & \code{player\_id} from JWT \code{sub} only; foreign lookups return \code{404}; \code{security-check.sh} \#3. & Covered \\
+\textbf{I} & DB dump leaks PII / passwords & TB3 & bcrypt-12 passwords, AES-256-GCM usernames + HMAC blind index, SHA-256 refresh hashes, \code{hostssl}; \code{UsernameCryptoTest}. & Covered \\
+\textbf{D} & Brute-force login / API flood & TB1 & Per-IP Nginx rate limits (\code{10r/m} auth, \code{120r/m} \ep{/api/*}), 5-fail/15\,m backoff, 16\,KB body limit; \code{LoginBackoffTest}. & Covered \\
+\textbf{E} & Player accesses \ep{/internal/*} or \ep{/q/*} & TB1 $\to$ TB2 & Gateway returns \code{404}; services require \code{role=service} + \code{aud=tamer-internal}; \code{AccessPolicyTest} (all 6 services). & Covered \\
+\textbf{I/R} & Localhost HTTP frontend (\#8) / host Docker logs (\#13) & TB1, TB4 & Accepted for single-host academic deployment; production path uses HTTPS frontend + remote WORM log sink. & Accepted \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -834,37 +826,37 @@ Key assets are player credentials and encrypted usernames (\code{auth-db}), RS25
 \section{Use of Generative AI}
 % =====================================================================
 
-We used Generative AI coding assistants and agentic workflows (specifically LLM-based IDE/CLI agents) selectively as an engineering force multiplier throughout the project. We did not maintain an \code{AGENTS.md} file; instead, agent sessions were constrained by our repository's explicit architecture contracts, canonical \code{access-policy.json}, and automated verification scripts.
+We used Generative AI coding assistants and agentic IDE/CLI workflows selectively as an engineering aid. We did not maintain an \code{AGENTS.md} file; instead, every session was grounded in the repository's explicit OpenAPI contracts, canonical \code{access-policy.json}, and automated verification scripts.
 
 \textbf{Activities Assisted.}
-Generative AI was used for: (1)~scaffolding repetitive Quarkus DTOs, Flyway migrations, and OpenAPI annotations; (2)~expanding unit and Bruno test coverage for edge cases (idempotency replays, mid-saga recovery, refresh reuse detection, and controlled defeat flows); (3)~triaging Semgrep/Trivy findings and drafting Nginx/Postgres hardening configurations; and (4)~refining documentation and LaTeX formatting. Core architectural boundaries, database ownership, and gameplay balance remained team-driven decisions.
+Generative AI assisted with: (1)~scaffolding repetitive Quarkus DTOs, Flyway migrations, and OpenAPI annotations; (2)~expanding unit and Bruno test coverage for edge cases (XP idempotency across multiple monsters, mid-saga recovery, refresh reuse revocation, and controlled defeat flows); (3)~triaging Semgrep/Trivy findings and drafting Nginx/PostgreSQL hardening rules; and (4)~cleaning documentation and formatting LaTeX. Core architectural boundaries, database ownership, and gameplay rules remained human decisions.
 
 \textbf{Observed Advantages and Limitations.}
-AI tools significantly accelerated cross-file mechanical edits (e.g., keeping security filters synchronized across six services) and helped surface edge cases such as concurrent starter selection and circuit-breaker interaction with 4xx responses. However, we observed four recurring limitations:
+AI tools sped up mechanical cross-service synchronization (e.g., keeping security filters identical across all six services) and helped surface edge cases such as concurrent starter selection and 4xx circuit-breaker handling. Four concrete limitations required constant oversight:
 \begin{enumerate}
-  \item \emph{Stale or hallucinated implementation details:} generated summaries occasionally drifted from exact formulas in code (e.g., XP thresholds or mock return types) until cross-checked directly against Java sources.
-  \item \emph{Subtle test and runtime bugs:} AI-generated tests initially missed Mockito imports, tripped Hibernate L1-cache staleness in \code{RefreshAndLogoutTest}, and triggered a BuildKit parallel cache mount race across the six Dockerfiles.
-  \item \emph{Documentation verbosity:} without tight constraints, generated markdown tended to repeat instructions or leave obsolete development checklists behind, requiring a dedicated cleanup pass.
-  \item \emph{Security subtleties:} automated suggestions needed manual review for fail-closed behavior (e.g., stripping \code{X-Auth-Subject} upstream and committing refresh-family revocation before returning \code{400}).
+  \item \emph{Drifting or inaccurate details:} generated summaries occasionally diverged from exact Java formulas (e.g., XP thresholds or mock return types) until verified directly against source files.
+  \item \emph{Subtle test and build defects:} AI-written code initially missed Mockito imports, hit Hibernate L1-cache staleness in \code{RefreshAndLogoutTest}, and exposed a BuildKit parallel cache-mount race across the six Dockerfiles.
+  \item \emph{Documentation verbosity:} without strict editing, generated prose tended to repeat instructions or leave obsolete development checklists behind, requiring a manual cleanup pass.
+  \item \emph{Security edge cases:} fail-closed behavior (such as stripping \code{X-Auth-Subject} upstream and committing refresh-family revocation before returning \code{400}) needed explicit review and adversarial testing.
 \end{enumerate}
 
 \textbf{Verification Discipline.}
-No AI-generated change was trusted without empirical verification. Every modification was reviewed in \code{git diff} and gated by full Maven \code{clean verify} (276 tests), frontend Vitest/ESLint/TypeScript checks (16 tests), live Docker Compose Bruno suites (416 requests), \code{security-check.sh} (47 checks), \code{check-audit-log.sh} (18 checks), Semgrep, Trivy, and an interactive browser playtest. No real credentials, private keys, or sensitive personal data were ever included in prompts or examples.
+No AI-generated output was accepted on trust. Every change was inspected in \code{git diff} and verified via Maven \code{clean verify} (276 tests), frontend Vitest/ESLint/TypeScript checks (16 tests), live Docker Compose Bruno suites (416 requests), \code{security-check.sh} (47 checks), \code{check-audit-log.sh} (18 checks), Semgrep, Trivy, and an interactive browser playtest. No real credentials, private keys, or personal data were ever entered into prompts.
 
 % =====================================================================
 \section{Additional Features and Known Limitations}
 % =====================================================================
 
-Beyond the 20 mandatory red and yellow stories, we implemented \textbf{5 optional green stories} and several engineering enhancements that improve usability, gameplay depth, and operational resilience.
+Beyond the 20 mandatory red and yellow stories, we implemented \textbf{5 optional green stories} and additional engineering improvements.
 
-\subsection{Implemented Optional Stories and Enhancements}
+\subsection{Implemented Optional Features}
 
 \begin{itemize}
-  \item \textbf{Player Profile Customization (\code{US-04}):} Lets players edit their \code{display\_name} and select an avatar (\ep{PATCH /api/players/me} in \code{players}, exposed on the frontend \code{/profile} page). Useful for personalizing identity without ever exposing or copying the encrypted login username. Verified by \code{PlayersResourceTest} and Bruno \code{services/players/public/07..09}.
-  \item \textbf{Curated Starter Selection (\code{US-07}):} Instead of assigning fixed starters, \code{players} draws and persists a random 10-common-species pool per run (\ep{GET/POST /api/players/me/starters}), letting players pick 3 distinct starters to shape their initial elemental strategy. Verified by \code{e2e/03,05,20,21,30}.
-  \item \textbf{Monster Leveling and Custom Nicknames (\code{US-13}):} Participating team members gain XP after every win and automatically level up with persistent stat growth; players can also set or clear validated nicknames (\ep{PATCH /api/collection/\{owned\_id\}} in \code{monsters} + inline collection editor in the UI). Verified by \code{MonstersResourceTest} and Bruno \code{services/monsters/public/17..19}, \code{internal/09..10b}.
-  \item \textbf{Tactical Battle Actions, Flee/Abandon, and Full 28-Ability Engine v2 (\code{US-21}, \code{US-22}):} Players actively direct battles using \code{attack}, \code{switch}, and speed-based \code{flee} (disabled in boss encounters), or voluntarily forfeit a run via \ep{POST /api/runs/current/abandon}. Engine~v2 implements all 28 species abilities, including 7 stateful effects (\code{heal}, \code{reflect}, \code{stun}, \code{revive}, \code{random\_boost}, \code{copy\_ability}, \code{invert\_advantage}), verified by \code{AbilityEngineTest} and a full Stage~1--8 browser playtest ending with Stage~8 Boss \emph{Omnivoid} (Turn~23, run status \code{won}, 30 hash-chained history records).
-  \item \textbf{Production-Grade Session UX, Integrity Verification UI, and Background Sweep:} The standalone web client (\emph{Archivio d'ambra} custom pixel-art theme, Figure~\ref{fig:ui}) implements single-flight token refresh with multi-tab coordination, server-side logout, and a live hash-chain integrity badge backed by \ep{GET /api/history/verify}. On the backend, \code{EncounterSweepScheduler} (60\,s interval) expires idle battles, flushes pending outbox records, and resumes interrupted run resets automatically.
+  \item \textbf{Player Profile Customization (\code{US-04}):} Allows players to update \code{display\_name} and select an avatar (\ep{PATCH /api/players/me} in \code{players}, exposed on \code{/profile} in the web client). Personalizes player identity without exposing or copying the encrypted login username. Verified by \code{PlayersResourceTest} and Bruno \code{services/players/public/07..09}.
+  \item \textbf{Curated Starter Selection (\code{US-07}):} \code{players} draws and persists a random 10-common-species pool per run (\ep{GET/POST /api/players/me/starters}), letting players pick 3 distinct starters to define their opening elemental strategy. Verified by \code{e2e/03,05,20,21,30}.
+  \item \textbf{Monster Leveling and Custom Nicknames (\code{US-13}):} Participating team members gain XP on victory and level up automatically with persistent stat growth; players can also set or clear validated nicknames (\ep{PATCH /api/collection/\{owned\_id\}} in \code{monsters} + inline UI editor). Verified by \code{MonstersResourceTest} and Bruno \code{services/monsters/public/17..19}, \code{internal/09..10b}.
+  \item \textbf{Tactical Battle Actions, Flee/Abandon, and 28-Ability Battle Engine (\code{US-21}, \code{US-22}):} Supports \code{attack}, \code{switch}, and speed-based \code{flee} (blocked in boss fights), plus run abandonment (\ep{POST /api/runs/current/abandon}). The Battle Engine resolves all 28 species abilities, including 7 stateful effects (\code{heal}, \code{reflect}, \code{stun}, \code{revive}, \code{random\_boost}, \code{copy\_ability}, \code{invert\_advantage}), verified by \code{AbilityEngineTest} and a full Stage~1--8 browser playtest concluding with Stage~8 Boss \emph{Omnivoid} (Turn~23, status \code{won}, 30 hash-chained history records).
+  \item \textbf{Session UX, Live Integrity Badge, and Scheduled Recovery:} The standalone React client (Figure~\ref{fig:ui}) implements single-flight token refresh with multi-tab coordination, server-side logout, and a live hash-chain verification indicator backed by \ep{GET /api/history/verify}. On the backend, \code{EncounterSweepScheduler} (60\,s interval) automatically expires idle battles, flushes pending outbox records, and resumes interrupted run resets.
 \end{itemize}
 
 \begin{figure}[H]
@@ -877,15 +869,15 @@ Beyond the 20 mandatory red and yellow stories, we implemented \textbf{5 optiona
   \centering
   \includegraphics[width=\linewidth]{../../docs/screenshots/battle.png}
 \end{minipage}
-\caption{Standalone React web client (\code{http://localhost:8080}): Camp run progression across all 8 stages (left) and live server-resolved turn-by-turn battle with tactical actions and ability log (right).}
+\caption{Standalone React web client (\code{http://localhost:8080}): Camp run progression across 8 stages (left) and server-resolved turn-by-turn battle with tactical actions and ability log (right).}
 \label{fig:ui}
 \end{figure}
 
 \subsection{Known Limitations}
 
 \begin{enumerate}
-  \item \textbf{In-Memory Active Battles (Single \code{encounters} Instance):} Active round state resides in \code{BattleRegistry} (\code{ConcurrentHashMap}). A restart safely closes any in-progress battle as \code{interrupted} without corrupting the run or collection, but horizontal scaling of \code{encounters} would require externalizing active battle snapshots (e.g., to Redis).
-  \item \textbf{Local CA and Plain-HTTP Localhost Frontend:} Appropriate for single-host academic evaluation; production deployment would use ACME/PKI certificates, serve the frontend over HTTPS, and ship JSON audit logs to a remote WORM collector.
+  \item \textbf{In-Memory Active Battles (Single \code{encounters} Instance):} Active round state lives in \code{BattleRegistry} (\code{ConcurrentHashMap}). A restart safely closes any active battle as \code{interrupted} without corrupting the run or collection, but horizontal scaling of \code{encounters} would require externalizing battle snapshots (e.g., to Redis).
+  \item \textbf{Local CA and Plain-HTTP Localhost Frontend:} Suitable for single-host academic evaluation; production deployment would adopt ACME/PKI certificates, serve the frontend over HTTPS, and forward JSON audit logs to a remote WORM store.
   \item \textbf{300\,s Stateless Access-Token Window:} Logout and reuse detection immediately block all future refreshes, while already-issued JWTs expire naturally within at most 300\,s to keep per-request verification stateless.
 \end{enumerate}
 

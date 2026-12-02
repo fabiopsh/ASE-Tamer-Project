@@ -120,7 +120,7 @@ FRONTEND_PORT=8081 VITE_GATEWAY_URL=https://localhost:8443 docker compose -f doc
 | `players` | Quarkus 3.39.5 / Java 21 / Postgres 17 | Profile (`GET`/`PATCH /api/players/me`), persistent 10-starter pool, pre-run state & run opening |
 | `monsters` | Quarkus 3.39.5 / Java 21 / Postgres 17 | 100-species catalogue, 28 abilities, 7 elements, public PNG sprites, active/archived collection, XP/leveling, nicknames |
 | `teams` | Quarkus 3.39.5 / Java 21 / Postgres 17 | Teams of 1–3 active owned monsters (max 5 per run), server-side validation, run reset |
-| `encounters` | Quarkus 3.39.5 / Java 21 / Postgres 17 | 8-stage roguelike runs (32 templates), server-side battle engine v2, transactional outbox, 60 s sweep scheduler, decoupled run reset |
+| `encounters` | Quarkus 3.39.5 / Java 21 / Postgres 17 | 8-stage roguelike runs (32 templates), server-side Battle Engine, transactional outbox, 60 s sweep scheduler, decoupled run reset |
 | `history` | Quarkus 3.39.5 / Java 21 / Postgres 17 | Append-only battle log (`BEFORE UPDATE OR DELETE` trigger), per-player SHA-256 hash chain, `GET /api/history/verify` |
 | `frontend` | React 19 / TypeScript / Vite 8 / Nginx `1.31.7` | Standalone SPA outside the backend network; zero business logic |
 

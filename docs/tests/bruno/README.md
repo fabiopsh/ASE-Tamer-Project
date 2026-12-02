@@ -48,7 +48,7 @@ services/<svc>/
     00-setup/          a separate fresh player + service token (tests client)
     *.bru              /internal/* requests (valid + invalid)
 e2e/                   01..14 controlled victory + XP/reward, 15..17 negative checks, 18..30 controlled defeat + archive/reset/new-run pool
-access/                01-setup-register … 17-refresh-after-logout-400 (TEST-5 access-security & AUTH-7 suite)
+access/                01-setup-register … 17-refresh-after-logout-400 (access-security, refresh rotation & logout suite)
 ```
 
 Folder order is fixed by `folder.bru` (`seq`): `00-setup` → `public` → `internal`. `internal/`
