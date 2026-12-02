@@ -14,7 +14,7 @@ COPY encounters/pom.xml encounters/
 COPY history/pom.xml history/
 COPY security security
 COPY players/src players/src
-RUN --mount=type=cache,target=/root/.m2 mvn -B -q -pl players -am package -DskipTests
+RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -q -pl players -am package -DskipTests
 
 # ---- runtime stage: non-root (requirements §6) ----
 FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.24
