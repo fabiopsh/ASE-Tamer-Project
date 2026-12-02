@@ -13,7 +13,7 @@
     "export": "node export-json.js"
   },
   "devDependencies": {
-    "@usebruno/cli": "4.3.0",
-    "@usebruno/converters": "0.25.0"
+    "@usebruno/cli": "4.4.0",
+    "@usebruno/converters": "0.26.0"
   }
 }
