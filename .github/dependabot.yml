@@ -1,49 +1,90 @@
-# Automated dependency updates (docs/plan/11-ci-security.md, CI-4).
-# Weekly PRs evaluated by the same CI build, test and security gates.
+# Automated dependency updates (CI-4).
+# Grouped weekly PRs with major breaking bumps ignored (Java 21 LTS, TypeScript 6, Actions majors).
 version: 2
 updates:
   - package-ecosystem: "maven"
     directory: "/backend"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
     groups:
-      quarkus-platform:
-        patterns:
-          - "io.quarkus*"
-      jackson:
-        patterns:
-          - "com.fasterxml.jackson*"
+      backend-dependencies:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/frontend"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    groups:
+      frontend-dependencies:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/docs/tests/bruno"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 1
+    groups:
+      bruno-dependencies:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
     directory: "/scripts/openapi"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 1
+    groups:
+      openapi-tools:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "pip"
     directory: "/docs/locust"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 3
+    open-pull-requests-limit: 1
+    groups:
+      locust-dependencies:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "docker"
     directories:
@@ -59,4 +100,14 @@ updates:
       - "/backend/history"
     schedule:
       interval: "weekly"
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 2
+    groups:
+      docker-base-images:
+        patterns:
+          - "*"
+    ignore:
+      # Stay on Java 21 LTS (avoid JDK 25/26 non-LTS build images)
+      - dependency-name: "maven"
+        versions: [">= 3.9.0-eclipse-temurin-22", ">= 3.9-eclipse-temurin-22", ">= 4.0"]
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

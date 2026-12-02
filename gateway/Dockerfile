@@ -1,5 +1,5 @@
 # Nginx gateway (INFRA-5). Runs as the non-root user of the unprivileged image (uid 101).
-FROM nginxinc/nginx-unprivileged:1.30.6-alpine3.24
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24
 # Security fixes of Alpine packages newer than the base image build (CI-2, Trivy image scan)
 USER root
 RUN apk upgrade --no-cache
