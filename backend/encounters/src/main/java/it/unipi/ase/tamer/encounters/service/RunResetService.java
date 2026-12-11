@@ -38,9 +38,8 @@ import org.jboss.logging.Logger;
  * recovery and {@link EncounterSweepScheduler}.
  *
  * <p>Every step is idempotent, so {@link #resume} can always be re-run safely from the start after any
- * mid-saga failure. Permanent 4xx responses ({@link it.unipi.ase.tamer.encounters.client.RemoteClientError})
- * are logged and skipped so {@code reset_pending} does not wedge forever, while transient 5xx / network
- * errors remain retryable.
+ * mid-saga failure. Any rejected or failed step leaves {@code reset_pending} set and stops the reset;
+ * recovery retries the idempotent steps after the downstream problem is resolved.
  */
 @ApplicationScoped
 public class RunResetService {
@@ -113,8 +112,7 @@ public class RunResetService {
             throw e;
         } catch (RuntimeException e) {
             if (Remote.permanent(e)) {
-                LOG.warnf("Run reset %s: %s rejected permanently (%s); step skipped", runId, step, e.getMessage());
-                return;
+                LOG.warnf("Run reset %s: %s rejected (%s); reset remains pending", runId, step, e.getMessage());
             }
             throw ApiException.dependencyUnavailable(e);
         }

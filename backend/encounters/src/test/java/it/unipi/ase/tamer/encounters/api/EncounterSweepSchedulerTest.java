@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -19,6 +20,7 @@ import io.quarkus.test.security.jwt.Claim;
 import io.quarkus.test.security.jwt.JwtSecurity;
 import it.unipi.ase.tamer.encounters.client.CountResponse;
 import it.unipi.ase.tamer.encounters.client.NewRunRequest;
+import it.unipi.ase.tamer.encounters.client.NewRunResponse;
 import it.unipi.ase.tamer.encounters.client.OwnedMonster;
 import it.unipi.ase.tamer.encounters.client.RemoteClientError;
 import it.unipi.ase.tamer.encounters.domain.Run;
@@ -104,16 +106,116 @@ class EncounterSweepSchedulerTest extends ApiTestBase {
     }
 
     @Test
-    void permanent4xxDuringRunResetDoesNotWedgeResetPendingForever() {
+    void rejectedArchiveKeepsResetPendingUntilRecovery() {
         weakTeam();
         deadlyWild();
-        doThrow(new RemoteClientError(404, "NOT_FOUND", "Already archived")).when(monsters).archive(any(), any());
+        doThrow(new RemoteClientError(404, "NOT_FOUND", "Archive rejected")).when(monsters).archive(any(), any());
         start(11).statusCode(201);
         attack().statusCode(200).body("result.outcome", equalTo("defeat"));
 
-        Run updated = run();
-        assertFalse(updated.resetPending, "permanent 4xx should not wedge reset_pending=true forever");
-        assertTrue(updated.resetDone);
+        assertTrue(run().resetPending);
+        assertFalse(run().resetDone);
+        verify(teams, never()).reset(any(), any());
+        verify(players, never()).newRun(any(), any());
+
+        doReturn(new CountResponse(3)).when(monsters).archive(any(), any());
+        scheduler.sweep();
+
+        assertFalse(run().resetPending);
+        assertTrue(run().resetDone);
         verify(players).newRun(PLAYER_ID, new NewRunRequest(runId));
+    }
+
+    @Test
+    void rejectedRewardStaysPendingAndSweepDeliversItOnce() {
+        doThrow(new RemoteClientError(403, "FORBIDDEN", "Reward rejected")).when(monsters).reward(any(), any());
+        String encounterId = start(11).statusCode(201).extract().path("encounter_id");
+        attack().statusCode(200).body("result.reward.pending", equalTo(true));
+        assertFalse(completion(encounterId).rewardDone);
+        assertNull(completion(encounterId).rewardOwnedId);
+        assertTrue(completion(encounterId).xpDone);
+        verify(history, never()).store(any());
+
+        UUID ownedId = UUID.randomUUID();
+        doReturn(new OwnedMonster(ownedId, 901, 2)).when(monsters).reward(any(), any());
+        scheduler.sweep();
+        scheduler.sweep();
+
+        assertFalse(completion(encounterId).pending());
+        assertEquals(ownedId, completion(encounterId).rewardOwnedId);
+        verify(monsters, times(2)).reward(any(), any());
+        verify(monsters, times(1)).xp(any(), any());
+        verify(history, times(1)).store(any());
+    }
+
+    @Test
+    void rejectedXpStaysPendingAndSweepDeliversItOnce() {
+        doThrow(new RemoteClientError(400, "VALIDATION_ERROR", "XP rejected")).when(monsters).xp(any(), any());
+        String encounterId = start(11).statusCode(201).extract().path("encounter_id");
+        attack().statusCode(200);
+        assertFalse(completion(encounterId).xpDone);
+        assertTrue(completion(encounterId).rewardDone);
+
+        doReturn(List.of()).when(monsters).xp(any(), any());
+        scheduler.sweep();
+        scheduler.sweep();
+
+        assertFalse(completion(encounterId).pending());
+        verify(monsters, times(2)).xp(any(), any());
+        verify(monsters, times(1)).reward(any(), any());
+        verify(history, times(1)).store(any());
+    }
+
+    @Test
+    void rejectedHistoryStaysPendingAndSweepDeliversItOnce() {
+        doThrow(new RemoteClientError(403, "FORBIDDEN", "History rejected")).when(history).store(any());
+        String encounterId = start(11).statusCode(201).extract().path("encounter_id");
+        attack().statusCode(200);
+        assertFalse(completion(encounterId).historyDone);
+
+        doReturn(null).when(history).store(any());
+        scheduler.sweep();
+        scheduler.sweep();
+
+        assertFalse(completion(encounterId).pending());
+        verify(history, times(2)).store(any());
+        verify(monsters, times(1)).reward(any(), any());
+        verify(monsters, times(1)).xp(any(), any());
+    }
+
+    @Test
+    void rejectedTeamResetStopsBeforeNewRunAndRecovers() {
+        doThrow(new RemoteClientError(403, "FORBIDDEN", "Team reset rejected")).when(teams).reset(any(), any());
+        start(11).statusCode(201);
+        io.restassured.RestAssured.given().post("/api/runs/current/abandon").then().statusCode(200);
+        assertTrue(run().resetPending);
+        assertFalse(run().resetDone);
+        verify(players, never()).newRun(any(), any());
+
+        doReturn(new CountResponse(1)).when(teams).reset(any(), any());
+        scheduler.sweep();
+        scheduler.sweep();
+
+        assertFalse(run().resetPending);
+        assertTrue(run().resetDone);
+        verify(teams, times(2)).reset(any(), any());
+        verify(players, times(1)).newRun(any(), any());
+    }
+
+    @Test
+    void rejectedNewRunKeepsResetPendingAndRecovers() {
+        doThrow(new RemoteClientError(403, "FORBIDDEN", "New run rejected")).when(players).newRun(any(), any());
+        start(11).statusCode(201);
+        io.restassured.RestAssured.given().post("/api/runs/current/abandon").then().statusCode(200);
+        assertTrue(run().resetPending);
+        assertFalse(run().resetDone);
+
+        doReturn(new NewRunResponse(UUID.randomUUID())).when(players).newRun(any(), any());
+        scheduler.sweep();
+        scheduler.sweep();
+
+        assertFalse(run().resetPending);
+        assertTrue(run().resetDone);
+        verify(players, times(2)).newRun(any(), any());
     }
 }

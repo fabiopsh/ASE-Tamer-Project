@@ -35,8 +35,8 @@ import org.jboss.logging.Logger;
  * {@link #process} performs the remote side effects in order (reward → XP → history), each idempotent on
  * {@code encounter_id}. A failed step leaves its flag false and is retried by the lazy recovery.
  *
- * <p>A 4xx answer is permanent (the same request would fail again): the step is logged and marked done so that
- * it does not block the run reset forever.
+ * <p>A 4xx answer rejects the operation; it does not confirm its side effect. The step stays pending for
+ * recovery after the downstream problem is resolved, just like other failed deliveries.
  */
 @ApplicationScoped
 public class BattleCompletionService {
@@ -277,7 +277,7 @@ public class BattleCompletionService {
                 ownedId = owned == null ? null : owned.ownedId();
                 rewardDone = true;
             } catch (RuntimeException e) {
-                rewardDone = giveUpIfPermanent("reward", encounterId, e);
+                postpone("reward", encounterId, e);
             }
             if (rewardDone) {
                 UUID granted = ownedId;
@@ -293,7 +293,7 @@ public class BattleCompletionService {
                 gains = result == null ? List.of() : result;
                 xpDone = true;
             } catch (RuntimeException e) {
-                xpDone = giveUpIfPermanent("xp", encounterId, e);
+                postpone("xp", encounterId, e);
             }
             if (xpDone) {
                 update(encounterId, row -> row.xpDone = true);
@@ -308,7 +308,7 @@ public class BattleCompletionService {
                 history.store(record);
                 historyDone = true;
             } catch (RuntimeException e) {
-                historyDone = giveUpIfPermanent("history", encounterId, e);
+                postpone("history", encounterId, e);
             }
             if (historyDone) {
                 update(encounterId, row -> row.historyDone = true);
@@ -318,14 +318,13 @@ public class BattleCompletionService {
         return new Processed(ownedId, !rewardDone, gains, collectionDone, collectionDone && historyDone);
     }
 
-    private boolean giveUpIfPermanent(String step, UUID encounterId, RuntimeException e) {
+    private void postpone(String step, UUID encounterId, RuntimeException e) {
         if (Remote.permanent(e)) {
-            LOG.errorf("Battle completion %s: %s rejected permanently (%s); step skipped", encounterId, step,
+            LOG.errorf("Battle completion %s: %s rejected (%s); step remains pending", encounterId, step,
                     e.getMessage());
-            return true;
+        } else {
+            LOG.warnf("Battle completion %s: %s postponed (%s)", encounterId, step, e.toString());
         }
-        LOG.warnf("Battle completion %s: %s postponed (%s)", encounterId, step, e.toString());
-        return false;
     }
 
     private void update(UUID encounterId, Consumer<BattleCompletion> change) {

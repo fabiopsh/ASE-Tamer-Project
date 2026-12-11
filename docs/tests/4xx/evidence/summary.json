@@ -1,0 +1,155 @@
+{
+  "project": "tamer-4xx-verifica-20261211",
+  "source_commit": "60ccbb166c54845879c2929b64734e5dcd25b9fe",
+  "production_source_hash_before": "582c00ee6b10a97fe5c321eb5029f51faaf886f9a623136e06551218617eaee5",
+  "production_source_hash_after": "582c00ee6b10a97fe5c321eb5029f51faaf886f9a623136e06551218617eaee5",
+  "results": [
+    {
+      "name": "control-no-fault",
+      "operation": "reward",
+      "fault_status": null,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "regression_passed": true
+    },
+    {
+      "name": "A-reward-403",
+      "operation": "reward",
+      "fault_status": 403,
+      "verdict": "BUG CONFERMATO",
+      "operation_applied": false,
+      "invariant_violated": true,
+      "regression_passed": false
+    },
+    {
+      "name": "B-xp-400",
+      "operation": "xp",
+      "fault_status": 400,
+      "verdict": "BUG CONFERMATO",
+      "operation_applied": false,
+      "invariant_violated": true,
+      "regression_passed": false
+    },
+    {
+      "name": "C-history-403",
+      "operation": "history",
+      "fault_status": 403,
+      "verdict": "BUG CONFERMATO",
+      "operation_applied": false,
+      "invariant_violated": true,
+      "regression_passed": false
+    },
+    {
+      "name": "D-archive-403",
+      "operation": "archive",
+      "fault_status": 403,
+      "verdict": "BUG CONFERMATO",
+      "operation_applied": false,
+      "invariant_violated": true,
+      "regression_passed": false
+    },
+    {
+      "name": "D-teams-403",
+      "operation": "teams",
+      "fault_status": 403,
+      "verdict": "BUG CONFERMATO",
+      "operation_applied": false,
+      "invariant_violated": true,
+      "regression_passed": false
+    },
+    {
+      "name": "D-new-run-403",
+      "operation": "new_run",
+      "fault_status": 403,
+      "verdict": "BUG CONFERMATO",
+      "operation_applied": false,
+      "invariant_violated": true,
+      "regression_passed": false
+    },
+    {
+      "name": "control-reward-503",
+      "operation": "reward",
+      "fault_status": 503,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "regression_passed": true
+    },
+    {
+      "name": "control-xp-503",
+      "operation": "xp",
+      "fault_status": 503,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "regression_passed": true
+    },
+    {
+      "name": "control-history-503",
+      "operation": "history",
+      "fault_status": 503,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "regression_passed": true
+    },
+    {
+      "name": "control-reset-503",
+      "operation": "archive",
+      "fault_status": 503,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "regression_passed": true
+    },
+    {
+      "name": "control-xp-response-lost",
+      "operation": "xp",
+      "fault_status": 503,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "regression_passed": true
+    },
+    {
+      "name": "A-reward-401",
+      "operation": "reward",
+      "fault_status": 401,
+      "verdict": "BUG CONFERMATO",
+      "operation_applied": false,
+      "invariant_violated": true,
+      "regression_passed": false
+    },
+    {
+      "name": "A-reward-404",
+      "operation": "reward",
+      "fault_status": 404,
+      "verdict": "BUG CONFERMATO",
+      "operation_applied": false,
+      "invariant_violated": true,
+      "regression_passed": false
+    },
+    {
+      "name": "A-reward-429",
+      "operation": "reward",
+      "fault_status": 429,
+      "verdict": "BUG CONFERMATO",
+      "operation_applied": false,
+      "invariant_violated": true,
+      "regression_passed": false
+    }
+  ],
+  "execution": {
+    "mode": "regression",
+    "exit_code": 1,
+    "first_run_exit_code": 1,
+    "runs_completed": 2,
+    "command": "python3 docs/tests/4xx/run.py --project tamer-4xx-verifica-20261211 --mode regression --reuse"
+  },
+  "test_files_sha256": {
+    "run.py": "a1408f2d94e114327cbbad2df9202bfff54d33a3d41520b0b8d4f52cacad2265",
+    "proxy.py": "486651e1ab98e434d89776339a13c8e6036aefc5bc584119b79a5f09f8a4860a",
+    "compose.yml": "2ff006d826e65c161291b950db0d85126658f6a9d5f5b95db21dff49e68d1211"
+  }
+}
