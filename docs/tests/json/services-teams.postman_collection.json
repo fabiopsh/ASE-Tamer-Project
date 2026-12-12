@@ -771,6 +771,66 @@
           ]
         },
         {
+          "name": "POST /api/teams/validate - invalid: malformed member UUID",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{teamsUrl}}/api/teams/validate",
+              "protocol": "",
+              "host": [
+                "{{teamsUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "validate"
+              ],
+              "query": [],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"members\":[\"not-a-uuid\"]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"400 VALIDATION_ERROR for malformed member UUID\", () => {",
+                  "  expect(res.getStatus()).to.equal(400);",
+                  "  expect(res.getHeader(\"content-type\")).to.contain(\"application/json\");",
+                  "  expect(res.getBody().error).to.equal(\"VALIDATION_ERROR\");",
+                  "  expect(res.getBody().message).to.equal(\"Malformed request body.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "POST /api/teams - create valid",
           "request": {
             "method": "POST",

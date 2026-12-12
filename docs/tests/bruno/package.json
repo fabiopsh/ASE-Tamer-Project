@@ -3,6 +3,7 @@
   "private": true,
   "description": "Bruno component, integration, e2e and access-security API test suites",
   "scripts": {
+    "test:component:won-run": "python3 run-won-fixture.py",
     "test:component": "bru run services -r --env component --cacert ../../../.test-secrets/ca.crt",
     "test:integration": "bru run services/auth/public services/players/00-setup services/players/public services/monsters/00-setup services/monsters/public services/teams/00-setup services/teams/public services/encounters/00-setup services/encounters/public services/history/00-setup services/history/public -r --env integration --cacert ../../../.test-secrets/ca.crt",
     "test:e2e": "bru run e2e -r --env integration --cacert ../../../.test-secrets/ca.crt",

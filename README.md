@@ -133,7 +133,7 @@ FRONTEND_PORT=8081 VITE_GATEWAY_URL=https://localhost:8443 docker compose -f doc
 
 ## 4. Testing & Verification
 
-### 4.1 Bruno API Suites (416 requests)
+### 4.1 Bruno API Suites
 
 Start the backend with `docker-compose.test.yml` (publishes services on `127.0.0.1:9001–9006` for isolated component tests and raises gateway rate limits for automated suites):
 
@@ -143,14 +143,15 @@ scripts/test-env.sh                      # writes gitignored .test-secrets/ca.cr
 
 cd docs/tests/bruno
 npm ci                                   # installs pinned Bruno CLI 4.3.0
-npm run test:component                   # all 6 services directly (9001..9006), public + internal -> 203/203
-npm run test:integration                 # public endpoints via gateway (8443) -> 126/126
-npm run test:e2e                         # gateway end-to-end: victory + XP + controlled defeat/reset -> 53/53
+npm run test:component                   # all 6 services directly (9001..9006), public + internal: 202 request definitions
+npm run test:integration                 # public endpoints via gateway (8443): 126 request definitions
+npm run test:e2e                         # gateway end-to-end: victory + XP + controlled defeat/reset: 30 request definitions
 npm run test:access                      # access-security & refresh/logout matrix (component + gateway) -> 34/34
+npm run test:component:won-run            # separate NEW isolated stack: 18 requests, won-run terminal fixture
 ```
 
-- `npm test` executes all five runs sequentially (**expected: 416 / 416 passed, exit 0**).
-- `npm run export` regenerates the 10 Bruno/Postman-compatible JSON files in [`docs/tests/json/`](docs/tests/json/).
+- `npm test` executes all five ordinary runs sequentially (392 request definitions across the runs; loop repetitions add executions). The opt-in won-run scenario adds 18 requests and tests reset after a victory simulated by a coherent terminal fixture, not progression through the 24 battles. Add `-- --regressions` to its command to also run all five ordinary suites on its new stack. See the [Bruno README](docs/tests/bruno/README.md) for isolation and observed results.
+- `npm run export` regenerates the 11 Bruno/Postman-compatible JSON files in [`docs/tests/json/`](docs/tests/json/).
 - **Environments:** `component` targets `https://localhost:9001–9006`; `integration` targets `https://localhost:8443` for every service. Both verify TLS against `.test-secrets/ca.crt`.
 
 ### 4.2 Backend & Frontend Unit/Service Tests

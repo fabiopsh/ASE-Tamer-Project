@@ -1,0 +1,25 @@
+meta {
+  name: GET /api/runs - valid: only ended run before starter selection
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{encountersUrl}}/api/runs
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{playerToken}}
+}
+
+tests {
+  test("Only the won encounter run is persisted", () => {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().total_items).to.equal(1);
+    expect(res.getBody().items).to.have.lengthOf(1);
+    expect(res.getBody().items[0].run_id).to.equal(bru.getEnvVar("runId"));
+    expect(res.getBody().items[0].status).to.equal("won");
+  });
+}

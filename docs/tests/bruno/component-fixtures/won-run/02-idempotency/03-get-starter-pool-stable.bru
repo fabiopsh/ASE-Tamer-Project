@@ -1,0 +1,26 @@
+meta {
+  name: GET /api/players/me/starters - valid: stable after reset replay
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{playersUrl}}/api/players/me/starters
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{playerToken}}
+}
+
+tests {
+  test("Replay preserves the exact prepared starter pool", () => {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody()).to.deep.equal({
+      run_id: bru.getEnvVar("nextRunId"),
+      pool: JSON.parse(bru.getEnvVar("nextPool")),
+      chosen: false
+    });
+  });
+}

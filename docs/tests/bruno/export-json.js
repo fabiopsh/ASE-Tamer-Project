@@ -1,5 +1,5 @@
 // Exports the Bruno collection to Postman v2.1 JSON files in docs/tests/json/ (TEST-1 deliverable).
-// One file per service folder and one for e2e, plus the two environments.
+// One file per service/suite (including the opt-in terminal fixture), plus the two environments.
 // The test scripts stay in Bruno syntax (bru.*, res.*): import the files back into Bruno to run them,
 // or open them in Postman to read the requests.
 //   npm run export
@@ -35,6 +35,7 @@ for (const svc of ['auth', 'players', 'monsters', 'teams', 'encounters', 'histor
 }
 exportFolder('e2e', folder(collection.items, 'e2e').items);
 exportFolder('access', folder(collection.items, 'access').items);
+exportFolder('component-fixtures-won-run', folder(folder(collection.items, 'component-fixtures').items, 'won-run').items);
 
 // Environments: plain key/value pairs read from environments/*.bru
 for (const file of fs.readdirSync(path.join(root, 'environments'))) {

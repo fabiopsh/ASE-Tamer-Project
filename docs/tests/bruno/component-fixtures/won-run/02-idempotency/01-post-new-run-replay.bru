@@ -1,0 +1,23 @@
+meta {
+  name: POST /api/runs - valid: replay before starter selection
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{encountersUrl}}/api/runs
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{playerToken}}
+}
+
+tests {
+  test("Replay accepts the same latest won run", () => {
+    // No starters have been chosen: latestRun is still won, so this contract returns 202 again.
+    expect(res.getStatus()).to.equal(202);
+    expect(res.getBody()).to.deep.equal({status: "choose_starters"});
+  });
+}

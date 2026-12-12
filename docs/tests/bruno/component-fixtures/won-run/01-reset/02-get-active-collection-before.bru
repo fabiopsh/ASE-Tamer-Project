@@ -1,0 +1,28 @@
+meta {
+  name: GET /api/collection - valid: active starters before won reset
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{monstersUrl}}/api/collection
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{playerToken}}
+}
+
+tests {
+  test("Active collection is nonempty before reset", () => {
+    expect(res.getStatus()).to.equal(200);
+    const b = res.getBody();
+    expect(b.total_items).to.equal(3);
+    expect(b.items.map(m => m.owned_id).sort()).to.deep.equal(JSON.parse(bru.getEnvVar("ownedIds")).sort());
+    b.items.forEach(m => {
+      expect(m.run_id).to.equal(bru.getEnvVar("runId"));
+      expect(m.status).to.equal("active");
+    });
+  });
+}

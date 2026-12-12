@@ -1,0 +1,1000 @@
+{
+  "info": {
+    "name": "Monster Tamers - component-fixtures-won-run",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01-reset",
+      "item": [
+        {
+          "name": "GET /api/runs/current - valid: terminal won fixture",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{encountersUrl}}/api/runs/current",
+              "protocol": "",
+              "host": [
+                "{{encountersUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs",
+                "current"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Latest run is won and awaits reset\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  const b = res.getBody();",
+                  "  expect(b.run_id).to.equal(bru.getEnvVar(\"runId\"));",
+                  "  expect(b.status).to.equal(\"won\");",
+                  "  expect(b.stage).to.equal(8);",
+                  "  expect(b.wins_in_stage).to.equal(3);",
+                  "  expect(b.bosses_defeated).to.deep.equal([1,2,3,4,5,6,7,8]);",
+                  "  expect(b.reset_pending).to.equal(false);",
+                  "  expect(b.battle_in_progress).to.equal(false);",
+                  "  expect(b.boss_available).to.equal(false);",
+                  "  expect(b.ended_at).to.be.a(\"string\");",
+                  "  bru.setVar(\"wonEndedAt\", b.ended_at);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/collection - valid: active starters before won reset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{monstersUrl}}/api/collection",
+              "protocol": "",
+              "host": [
+                "{{monstersUrl}}"
+              ],
+              "path": [
+                "api",
+                "collection"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Active collection is nonempty before reset\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  const b = res.getBody();",
+                  "  expect(b.total_items).to.equal(3);",
+                  "  expect(b.items.map(m => m.owned_id).sort()).to.deep.equal(JSON.parse(bru.getEnvVar(\"ownedIds\")).sort());",
+                  "  b.items.forEach(m => {",
+                  "    expect(m.run_id).to.equal(bru.getEnvVar(\"runId\"));",
+                  "    expect(m.status).to.equal(\"active\");",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/teams/{id} - valid: team exists before won reset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{teamsUrl}}/api/teams/{{teamId}}",
+              "protocol": "",
+              "host": [
+                "{{teamsUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams",
+                "{{teamId}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Saved team belongs to the terminal run\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  const b = res.getBody();",
+                  "  expect(b.team_id).to.equal(bru.getEnvVar(\"teamId\"));",
+                  "  expect(b.run_id).to.equal(bru.getEnvVar(\"runId\"));",
+                  "  expect(b.members.map(m => m.owned_id).sort()).to.deep.equal(JSON.parse(bru.getEnvVar(\"ownedIds\")).sort());",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/players/me - valid: profile before won reset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{playersUrl}}/api/players/me",
+              "protocol": "",
+              "host": [
+                "{{playersUrl}}"
+              ],
+              "path": [
+                "api",
+                "players",
+                "me"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Profile still references the won run with starters chosen\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  expect(res.getBody().player_id).to.equal(bru.getEnvVar(\"playerId\"));",
+                  "  expect(res.getBody().current_run_id).to.equal(bru.getEnvVar(\"runId\"));",
+                  "  expect(res.getBody().starters_chosen).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /api/runs - valid: reset terminal won fixture",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{encountersUrl}}/api/runs",
+              "protocol": "",
+              "host": [
+                "{{encountersUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"202 choose_starters after a won run\", () => {",
+                  "  expect(res.getStatus()).to.equal(202);",
+                  "  expect(res.getHeader(\"content-type\")).to.contain(\"application/json\");",
+                  "  expect(res.getBody()).to.deep.equal({status: \"choose_starters\"});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/runs/{id} - valid: won run preserved after reset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{encountersUrl}}/api/runs/{{runId}}",
+              "protocol": "",
+              "host": [
+                "{{encountersUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs",
+                "{{runId}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Reset preserves won progression and completion time\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  const b = res.getBody();",
+                  "  expect(b.run_id).to.equal(bru.getEnvVar(\"runId\"));",
+                  "  expect(b.status).to.equal(\"won\");",
+                  "  expect(b.stage).to.equal(8);",
+                  "  expect(b.wins_in_stage).to.equal(3);",
+                  "  expect(b.bosses_defeated).to.deep.equal([1,2,3,4,5,6,7,8]);",
+                  "  expect(b.reset_pending).to.equal(false);",
+                  "  expect(b.battle_in_progress).to.equal(false);",
+                  "  expect(b.ended_at).to.equal(bru.getVar(\"wonEndedAt\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/collection - valid: empty after won reset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{monstersUrl}}/api/collection",
+              "protocol": "",
+              "host": [
+                "{{monstersUrl}}"
+              ],
+              "path": [
+                "api",
+                "collection"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Won reset empties the active collection\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  expect(res.getBody().total_items).to.equal(0);",
+                  "  expect(res.getBody().items).to.deep.equal([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/collection - valid: won run monsters archived",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{monstersUrl}}/api/collection?run_id={{runId}}",
+              "protocol": "",
+              "host": [
+                "{{monstersUrl}}"
+              ],
+              "path": [
+                "api",
+                "collection?run_id={{runId}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"All original monsters persist as archived\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  const b = res.getBody();",
+                  "  expect(b.total_items).to.equal(3);",
+                  "  expect(b.items.map(m => m.owned_id).sort()).to.deep.equal(JSON.parse(bru.getEnvVar(\"ownedIds\")).sort());",
+                  "  b.items.forEach(m => {",
+                  "    expect(m.run_id).to.equal(bru.getEnvVar(\"runId\"));",
+                  "    expect(m.status).to.equal(\"archived\");",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/teams - valid: cleared after won reset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{teamsUrl}}/api/teams",
+              "protocol": "",
+              "host": [
+                "{{teamsUrl}}"
+              ],
+              "path": [
+                "api",
+                "teams"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Won reset removes saved teams\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  expect(res.getBody()).to.deep.equal([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/players/me - valid: rotated after won reset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{playersUrl}}/api/players/me",
+              "protocol": "",
+              "host": [
+                "{{playersUrl}}"
+              ],
+              "path": [
+                "api",
+                "players",
+                "me"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Profile has a new valid run ID awaiting starters\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  const b = res.getBody();",
+                  "  expect(b.player_id).to.equal(bru.getEnvVar(\"playerId\"));",
+                  "  expect(b.current_run_id).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);",
+                  "  expect(b.current_run_id).to.not.equal(bru.getEnvVar(\"runId\"));",
+                  "  expect(b.starters_chosen).to.equal(false);",
+                  "  bru.setVar(\"nextRunId\", b.current_run_id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/players/me/starters - valid: new pool after won reset",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{playersUrl}}/api/players/me/starters",
+              "protocol": "",
+              "host": [
+                "{{playersUrl}}"
+              ],
+              "path": [
+                "api",
+                "players",
+                "me",
+                "starters"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"New starter pool is bound to the prepared run\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  const b = res.getBody();",
+                  "  expect(b.run_id).to.equal(bru.getVar(\"nextRunId\"));",
+                  "  expect(b.chosen).to.equal(false);",
+                  "  expect(b.pool).to.have.lengthOf(10);",
+                  "  expect(new Set(b.pool).size).to.equal(10);",
+                  "  b.pool.forEach(id => expect(Number.isInteger(id) && id > 0).to.equal(true));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/runs/current - invalid: new starters not chosen",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{encountersUrl}}/api/runs/current",
+              "protocol": "",
+              "host": [
+                "{{encountersUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs",
+                "current"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"No current encounter run exists before starter selection\", () => {",
+                  "  expect(res.getStatus()).to.equal(404);",
+                  "  expect(res.getBody().error).to.equal(\"NO_ACTIVE_RUN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/runs/{nextRunId} - invalid: prepared run not opened",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{encountersUrl}}/api/runs/{{nextRunId}}",
+              "protocol": "",
+              "host": [
+                "{{encountersUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs",
+                "{{nextRunId}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Prepared profile ID is not yet a persisted encounter run\", () => {",
+                  "  expect(res.getStatus()).to.equal(404);",
+                  "  expect(res.getBody().error).to.equal(\"NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/runs - valid: only ended run before starter selection",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{encountersUrl}}/api/runs",
+              "protocol": "",
+              "host": [
+                "{{encountersUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Only the won encounter run is persisted\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  expect(res.getBody().total_items).to.equal(1);",
+                  "  expect(res.getBody().items).to.have.lengthOf(1);",
+                  "  expect(res.getBody().items[0].run_id).to.equal(bru.getEnvVar(\"runId\"));",
+                  "  expect(res.getBody().items[0].status).to.equal(\"won\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "noauth"
+      }
+    },
+    {
+      "name": "02-idempotency",
+      "item": [
+        {
+          "name": "POST /api/runs - valid: replay before starter selection",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{encountersUrl}}/api/runs",
+              "protocol": "",
+              "host": [
+                "{{encountersUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Replay accepts the same latest won run\", () => {",
+                  "  // No starters have been chosen: latestRun is still won, so this contract returns 202 again.",
+                  "  expect(res.getStatus()).to.equal(202);",
+                  "  expect(res.getBody()).to.deep.equal({status: \"choose_starters\"});",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/players/me - valid: stable after reset replay",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{playersUrl}}/api/players/me",
+              "protocol": "",
+              "host": [
+                "{{playersUrl}}"
+              ],
+              "path": [
+                "api",
+                "players",
+                "me"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Replay does not rotate the profile again\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  expect(res.getBody().player_id).to.equal(bru.getEnvVar(\"playerId\"));",
+                  "  expect(res.getBody().current_run_id).to.equal(bru.getEnvVar(\"nextRunId\"));",
+                  "  expect(res.getBody().starters_chosen).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/players/me/starters - valid: stable after reset replay",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{playersUrl}}/api/players/me/starters",
+              "protocol": "",
+              "host": [
+                "{{playersUrl}}"
+              ],
+              "path": [
+                "api",
+                "players",
+                "me",
+                "starters"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Replay preserves the exact prepared starter pool\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  expect(res.getBody()).to.deep.equal({",
+                  "    run_id: bru.getEnvVar(\"nextRunId\"),",
+                  "    pool: JSON.parse(bru.getEnvVar(\"nextPool\")),",
+                  "    chosen: false",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /api/runs/current - invalid: replay does not open a run",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{encountersUrl}}/api/runs/current",
+              "protocol": "",
+              "host": [
+                "{{encountersUrl}}"
+              ],
+              "path": [
+                "api",
+                "runs",
+                "current"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Replay leaves encounter run creation to starter selection\", () => {",
+                  "  expect(res.getStatus()).to.equal(404);",
+                  "  expect(res.getBody().error).to.equal(\"NO_ACTIVE_RUN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "auth": {
+        "type": "noauth"
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "encountersUrl",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "playerToken",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "monstersUrl",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "teamsUrl",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "teamId",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "playersUrl",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "runId",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "nextRunId",
+      "value": "",
+      "type": "default"
+    }
+  ]
+}

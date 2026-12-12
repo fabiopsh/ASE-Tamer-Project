@@ -1,0 +1,28 @@
+meta {
+  name: POST /api/teams/validate - invalid: malformed member UUID
+  type: http
+  seq: 4.5
+}
+
+post {
+  url: {{teamsUrl}}/api/teams/validate
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{playerToken}}
+}
+
+body:json {
+  {"members":["not-a-uuid"]}
+}
+
+tests {
+  test("400 VALIDATION_ERROR for malformed member UUID", () => {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getHeader("content-type")).to.contain("application/json");
+    expect(res.getBody().error).to.equal("VALIDATION_ERROR");
+    expect(res.getBody().message).to.equal("Malformed request body.");
+  });
+}

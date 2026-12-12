@@ -1,0 +1,30 @@
+meta {
+  name: GET /api/runs/{id} - valid: won run preserved after reset
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{encountersUrl}}/api/runs/{{runId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{playerToken}}
+}
+
+tests {
+  test("Reset preserves won progression and completion time", () => {
+    expect(res.getStatus()).to.equal(200);
+    const b = res.getBody();
+    expect(b.run_id).to.equal(bru.getEnvVar("runId"));
+    expect(b.status).to.equal("won");
+    expect(b.stage).to.equal(8);
+    expect(b.wins_in_stage).to.equal(3);
+    expect(b.bosses_defeated).to.deep.equal([1,2,3,4,5,6,7,8]);
+    expect(b.reset_pending).to.equal(false);
+    expect(b.battle_in_progress).to.equal(false);
+    expect(b.ended_at).to.equal(bru.getVar("wonEndedAt"));
+  });
+}
