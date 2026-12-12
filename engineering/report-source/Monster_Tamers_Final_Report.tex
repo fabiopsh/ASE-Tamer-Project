@@ -155,7 +155,7 @@
 \vspace{0.3em}
 
 \noindent\textbf{Abstract.}
-\emph{Monster Tamers} is a headless roguelike monster-taming game implemented as six Quarkus~3.39.5 / Java~21 microservices behind an Nginx HTTPS API gateway, backed by six isolated PostgreSQL~17 databases and paired with a standalone React~19 / TypeScript web client. All gameplay rules, turn-by-turn combat resolution, rewards, and tamper-evident battle history are computed exclusively on the server. All 20 mandatory user stories (18 red, 2 yellow) and 5 optional green stories are implemented and verified by 276 backend JUnit/\code{@QuarkusTest} tests, 16 frontend Vitest tests, 416 Bruno API tests, Locust load testing (3,719 requests, 0.00\% failures), self-attack and audit-log suites (65/65 checks), and automated GitHub Actions security gates (Semgrep SAST with 0 findings across 367 rules; Trivy with 0 fixable CRITICAL/HIGH vulnerabilities across all 15 container images and 0 \code{.trivyignore} exceptions).
+\emph{Monster Tamers} is a headless roguelike monster-taming game implemented as six Quarkus~3.39.5 / Java~21 microservices behind an Nginx HTTPS API gateway, backed by six isolated PostgreSQL~17 databases and paired with a standalone React~19 / TypeScript web client. All gameplay rules, turn-by-turn combat resolution, rewards, and tamper-evident battle history are computed exclusively on the server. All 20 mandatory user stories (18 red, 2 yellow) and 5 optional green stories are implemented and verified (attested CI baseline: GitHub Actions run \code{46863746014}, commit \code{ca75fa1}, 02/12/2026) by 276 backend JUnit/\code{@QuarkusTest} tests, 16 frontend Vitest tests, 416 Bruno API tests, Locust load testing (3,719 requests, 0.00\% failures), self-attack and audit-log suites (65/65 checks), and automated security gates (Semgrep SAST with 0 findings reported across 367 rules; Trivy with 0 fixable CRITICAL/HIGH vulnerabilities detected across all 15 container images and 0 \code{.trivyignore} exceptions).
 
 % =====================================================================
 \section{Group and Members}
@@ -367,10 +367,10 @@ Monster Tamers is structured as a headless microservice backend deployable with 
 \subsection{Data Split, Server-Side Updates, and Architectural Smells}
 
 \textbf{Responsibility Split and Inter-Service Communication.}
-Each service owns its schema exclusively and never duplicates mutable data from another domain. \code{teams} stores only \code{owned\_id} references and validates ownership and active status via a single batched call to \code{monsters} (\ep{POST /internal/collections/\{pid\}/instances}); battle startup reuses the same snapshot returned by \code{teams} rather than fetching members twice. \code{players} never copies the login username (using a default \code{Tamer-<6 hex>} display name), preserving \code{auth}'s encryption boundary.
+Each service owns its schema exclusively and never duplicates mutable data from another domain. \code{teams} stores only \code{owned\_id} references and validates ownership and active status via a single batched call to \code{monsters} (\ep{GET /internal/collections/\{pid\}/instances}); battle startup reuses the same snapshot returned by \code{teams} rather than fetching members twice. \code{players} never copies the login username (using a default \code{Tamer-<6 hex>} display name), preserving \code{auth}'s encryption boundary.
 
 \textbf{Server-Side Authority for Results, Rewards, and History.}
-The client never submits battle outcomes, damage, or rewards. When \code{encounters} resolves a terminal turn inside \code{BattleService}, it writes a \code{battle\_completions} outbox record in the same transaction as the run update, then executes idempotent service-to-service calls to \code{monsters} (\ep{/reward} and \ep{/xp}, keyed by \code{encounter\_id}) and \code{history} (\ep{POST /internal/history}). Transient downstream errors leave pending outbox flags that are retried lazily on the player's next request and periodically every 60\,s by \code{EncounterSweepScheduler}.
+The client never submits battle outcomes, damage, or rewards. When \code{encounters} resolves a terminal turn inside \code{BattleService}, it writes a \code{battle\_completions} outbox record in the same transaction as the run update, then executes idempotent service-to-service calls to \code{monsters} (\ep{POST /internal/collections/\{pid\}/monsters} for reward capture and \ep{/xp}, keyed by \code{encounter\_id}) and \code{history} (\ep{POST /internal/history}). Transient downstream errors leave pending outbox flags that are retried lazily on the player's next request and periodically every 60\,s by \code{EncounterSweepScheduler}.
 
 \textbf{Run-Transition Ownership and History Decoupling.}
 \code{encounters} owns active run progression and end-of-run reset (\code{monsters.archive} $\to$ \code{teams.reset} $\to$ \code{players.newRun}), whereas \code{players} owns pre-run state (\code{current\_run\_id}, \code{starter\_pool}, \code{starters\_chosen}) and opens the run in \code{encounters} once starters are selected. In \code{RunResetService.resume()}, run reset waits only on collection-affecting work (\code{reward\_done \&\& xp\_done}) before archiving and rotating \code{current\_run\_id}; any pending \code{history} write finishes asynchronously via the outbox, so a temporary \code{history} outage never blocks the next starter pool.
@@ -398,11 +398,11 @@ US-01 & Red (M)    & \ep{POST /api/auth/register} & \code{auth}, \code{players} 
 US-02 & Red (M)    & \ep{POST /api/auth/\{token,logout\}} & \code{auth} & \code{services/auth/public/04..10}, \code{access/01..17}; \code{RefreshAndLogoutTest} \\
 US-03 & Red (M)    & \ep{GET /api/players/me}, \ep{/runs/*} & \code{players}, \code{encounters} & \code{services/players/public/01..02}, \code{e2e/06,14,29} \\
 US-05 & Yellow (M) & All protected \ep{/api/*} routes & \code{gateway}, all 6 & \code{access/04..17}, \code{e2e/15..17}; \code{security-check.sh}, \code{AccessPolicyTest} \\
-US-06 & Red (M)    & \ep{GET /api/players/me/starters} & \code{players}, \code{monsters} & \code{services/players/public/03..06}, \code{e2e/03,30}; \code{PlayersResourceTest} \\
-US-09 & Red (M)    & \ep{GET /api/collection[/\{id\}]} & \code{monsters} & \code{services/monsters/public/13..16}, \code{e2e/06,25..26} \\
-US-10 & Red (M)    & \ep{GET /api/monsters}, \ep{/elements}, \ep{/abilities} & \code{monsters} & \code{services/monsters/public/01..09}; \code{MonstersResourceTest} \\
-US-11 & Red (M)    & \ep{GET /api/monsters/\{id\}}, \ep{/images/monsters/*} & \code{monsters} & \code{services/monsters/public/10..12}, \code{e2e/04} \\
-US-12 & Red (M)    & \ep{POST /internal/\allowbreak collections/\{p\}/reward} & \code{encounters}, \code{monsters} & \code{services/monsters/internal/07..08}, \code{e2e/14}; \code{BattleApiTest} \\
+US-06 & Red (M)    & \ep{GET /api/players/me/starters} & \code{players}, \code{monsters} & \code{services/players/public/03..04}, \code{e2e/03,30}; \code{PlayersResourceTest} \\
+US-09 & Red (M)    & \ep{GET /api/collection[/\{id\}]} & \code{monsters} & \code{services/monsters/public/13..17}, \code{e2e/06,25..26} \\
+US-10 & Red (M)    & \ep{GET /api/monsters}, \ep{/elements}, \ep{/abilities} & \code{monsters} & \code{services/monsters/public/01..02,05..10}; \code{MonstersResourceTest} \\
+US-11 & Red (M)    & \ep{GET /api/monsters/\{id\}}, \ep{/images/monsters/*} & \code{monsters} & \code{services/monsters/public/03..04,11..12}, \code{e2e/04} \\
+US-12 & Red (M)    & \ep{POST /internal/\allowbreak collections/\{pid\}/monsters} & \code{encounters}, \code{monsters} & \code{services/monsters/internal/07..08}, \code{e2e/14}; \code{BattleApiTest} \\
 US-14 & Red (M)    & \ep{POST /api/teams}, \ep{GET /api/teams} & \code{teams}, \code{monsters} & \code{services/teams/public/01..07}, \code{e2e/08}; \code{TeamsResourceTest} \\
 US-15 & Red (M)    & \ep{PUT/DELETE /api/teams/\{id\}} & \code{teams}, \code{monsters} & \code{services/teams/public/08..13}; \code{TeamsResourceTest} \\
 US-16 & Red (M)    & \ep{POST /api/teams/validate} & \code{teams}, \code{monsters} & \code{services/teams/public/14..17}, \code{e2e/07}; \code{TeamValidatorTest} \\
@@ -415,9 +415,9 @@ US-24 & Red (M)    & \ep{GET /api/history/\{encounter\_id\}} & \code{history} & 
 US-25 & Yellow (M) & \ep{GET /api/history/verify}, strict validation & \code{history}, \code{encounters}, \code{monsters} & \code{services/history/public/09..10}, \code{internal/09..10b}; \code{HashChainTest} \\
 US-28 & Red (M)    & Standalone SPA (\code{:8080} $\to$ \code{:8443}) & \code{frontend}, \code{gateway} & Frontend Vitest (16/16) + full Stage~1--8 browser playtest \\
 \midrule
-US-04 & Green (O)  & \ep{PATCH /api/players/me} & \code{players}, \code{frontend} & \code{services/players/public/07..09}; \code{PlayersResourceTest} \\
-US-07 & Green (O)  & \ep{POST /api/players/me/starters} & \code{players}, \code{monsters}, \code{encounters} & \code{services/players/public/04..06}, \code{e2e/05,21} \\
-US-13 & Green (O)  & \ep{PATCH /api/collection/\{id\}}, \ep{/xp} & \code{monsters}, \code{encounters} & \code{services/monsters/public/17..19}, \code{internal/09..10b}, \code{e2e/14} \\
+US-04 & Green (O)  & \ep{PATCH /api/players/me} & \code{players}, \code{frontend} & \code{services/players/public/10..11}; \code{PlayersResourceTest} \\
+US-07 & Green (O)  & \ep{POST /api/players/me/starters} & \code{players}, \code{monsters}, \code{encounters} & \code{services/players/public/05..09}, \code{e2e/05,21} \\
+US-13 & Green (O)  & \ep{PATCH /api/collection/\{id\}}, \ep{/xp} & \code{monsters}, \code{encounters} & \code{services/monsters/public/18..19}, \code{internal/09..10b}, \code{e2e/14} \\
 US-21 & Green (O)  & \code{flee} action, \ep{POST /api/runs/current/abandon} & \code{encounters} & \code{services/encounters/public/19..20}; \code{BattleApiTest} \\
 US-22 & Green (O)  & \code{attack} / \code{switch} / \code{flee} actions & \code{encounters}, \code{frontend} & \code{services/encounters/public/16..18}, \code{e2e/11,24}; \code{BattleTest} \\
 \bottomrule
@@ -492,7 +492,7 @@ This section shows the ordered REST API sequence through the HTTPS gateway (\cod
   \smsg{3.1}{12.4}{-3.38}{POST /internal/runs \{run\_id\}}
   \srmsg{3.1}{0.0}{-3.92}{201 \{starters: [3 owned\_ids]\}}
   \smsg{0.0}{9.3}{-4.50}{POST /api/teams \{name, members\}}
-  \smsg{9.3}{6.2}{-5.05}{POST /internal/.../instances}
+  \smsg{9.3}{6.2}{-5.05}{GET /internal/.../instances}
   \srmsg{9.3}{0.0}{-5.60}{201 \{team\_id, members\}}
 
   % Phase 2: Encounter
@@ -506,7 +506,7 @@ This section shows the ordered REST API sequence through the HTTPS gateway (\cod
   % Phase 3 & 4: Result & Progress
   \node[anchor=west, font=\sffamily\scriptsize\bfseries, text=ink] at (-1.0,-9.15) {3. Result \& 4. Progress};
   \smsg{0.0}{12.4}{-9.65}{POST /api/battles/current/actions \{attack\}$^*$}
-  \smsg{12.4}{6.2}{-10.18}{POST /internal/.../reward + /xp}
+  \smsg{12.4}{6.2}{-10.18}{POST /internal/.../monsters + /xp}
   \smsg{12.4}{15.5}{-10.18}{POST /internal/history}
 \end{tikzpicture}
 \caption{Ordered API sequence for an authenticated player (\code{1 Prepare} $\to$ \code{2 Encounter} $\to$ \code{3 Result} $\to$ \code{4 Progress}). Every client call traverses \code{gateway :8443} with Nginx \code{auth\_request}. ($^*$Repeated until \code{status="finished"}, followed by \ep{GET /api/collection}, \ep{GET /api/history}, and \ep{GET /api/history/verify}.)}
@@ -546,7 +546,8 @@ Defeat reset & \ep{POST /api/battles/\allowbreak current/actions} $\to$ \code{de
 \section{Testing}
 % =====================================================================
 
-Testing spans four layers: backend JUnit/\code{@QuarkusTest}, frontend Vitest, Bruno API suites (component, integration, E2E, access-security), and Locust performance tests. All Bruno collections, Postman-compatible JSON exports, and Locust files live in \code{docs/tests/} and \code{docs/locust/}, with reproduction commands in \code{README.md}.
+Testing spans four layers: backend JUnit/\code{@QuarkusTest}, frontend Vitest, Bruno API suites (component, integration, E2E, access-security), and Locust performance tests. All Bruno collections, Postman-compatible JSON exports, and Locust files live in \code{docs/tests/} and \code{docs/locust/}, with reproduction commands in \code{README.md}. The counts reported below reflect the attested GitHub Actions CI baseline (run \code{46863746014}, commit \code{ca75fa1}, 02/12/2026); later \code{main} merges added downstream-4xx recovery tests (\code{docs/tests/4xx/}) and extra Bruno coverage (\code{docs/tests/bruno/README.md}), whose aggregate CI totals should be refreshed against the final release run.
+% TODO(release-ci): Refresh JUnit/Bruno counts once a final GitHub Actions run on the delivery commit completes.
 
 \subsection{Component, Integration, and End-to-End Suites}
 
@@ -725,25 +726,46 @@ Every public endpoint derives the acting player's UUID strictly from the verifie
 \section{Security --- Analyses}
 % =====================================================================
 
-Automated security gates inspect source code, dependencies, container images, infrastructure configuration, and runtime behavior on every push and pull request in \code{.github/workflows/ci.yml} (reproducible locally via \code{README.md} and \code{docs/security/README.md}).
+Automated security gates inspect source code, dependencies, container images, infrastructure configuration, and runtime behavior on every push and pull request in \code{.github/workflows/ci.yml} (reproducible locally via \code{README.md} and \code{docs/security/README.md}). All counts below refer specifically to the attested GitHub Actions CI run \code{46863746014} (commit \code{ca75fa1}, 02/12/2026) and represent scanner detections on that run rather than an absolute guarantee of zero vulnerabilities.
 
 \begin{itemize}
-  \item \textbf{SAST (Semgrep \code{1.182.0}):} Runs \code{p/java}, \code{p/typescript}, \code{p/react}, \code{p/dockerfile}, \code{p/secrets}, and \code{p/owasp-top-ten}. Latest run (\code{46863746014}): \textbf{367 rules on 497 files, 0 findings} (0 ERROR, 0 WARNING).
-  \item \textbf{Dependencies (Trivy \code{0.76.0} \code{fs} + Dependabot):} Offline scan across all 10 Maven/npm/pip manifests: \textbf{0 CRITICAL, 0 HIGH}; frontend \code{npm audit --omit=dev}: \textbf{0 vulnerabilities}. \code{.github/\allowbreak dependabot.yml} configures automated monitoring with a 7-day cooldown.
-  \item \textbf{Container Images \& Config (Trivy \code{0.76.0} \code{image} \& \code{config}):} Scans all \textbf{15 built container images} (serving as our automated container vulnerability scanner in place of Docker Scout) and all 10 Dockerfiles/Compose files: \textbf{0 CRITICAL, 0 HIGH}, \textbf{0 misconfigurations}, and \textbf{0 active} \code{.trivyignore} exceptions.
+  \item \textbf{SAST (Semgrep \code{1.182.0}):} Runs \code{p/java}, \code{p/typescript}, \code{p/react}, \code{p/dockerfile}, \code{p/secrets}, and \code{p/owasp-top-ten}. On run \code{46863746014}, Semgrep reported \textbf{0 findings} (0 ERROR, 0 WARNING) across \textbf{367 rules on 497 files} and uploaded \code{semgrep.sarif}/\code{semgrep.json} as CI artifacts.
+  \item \textbf{Dependencies (Trivy \code{0.76.0} \code{fs} + Dependabot):} Offline scan across all 10 Maven/npm/pip manifests detected \textbf{0 fixable CRITICAL/HIGH} vulnerabilities on run \code{46863746014}; frontend \code{npm audit --omit=dev} reported \textbf{0 vulnerabilities}. \code{.github/\allowbreak dependabot.yml} configures automated monitoring with a 7-day cooldown.
+  \item \textbf{Container Images \& Config (Trivy \code{0.76.0} \code{image} \& \code{config}):} Scans all \textbf{15 built container images} and all 10 Dockerfiles/Compose files, detecting \textbf{0 fixable CRITICAL/HIGH} vulnerabilities, \textbf{0 misconfigurations}, and \textbf{0 active} \code{.trivyignore} exceptions on run \code{46863746014}. We adopted digest-pinned Trivy (\code{aquasec/trivy:0.76.0}) for reproducible CI image scanning in place of Docker Scout because the same workflow already uses Trivy across \code{fs}, \code{image}, and \code{config} with a single shared \code{.trivyignore} policy and cached vulnerability database, and because it scans locally built Compose images directly over \code{/var/run/docker.sock} without requiring Docker Hub credentials or external registry pushes in CI.
   \item \textbf{Runtime Self-Attack \& Audit Checks:} \code{scripts/security-check.sh} (\textbf{47/47 passed}: SQLi, JWT forgery, IDOR, \ep{/internal/*} and \ep{/q/*} blocking, forged actions, concurrency races, 413 body limit, XSS/CSP, TLS 1.2+) and \code{scripts/check-audit-log.sh} (\textbf{18/18 passed}: JSON audit correlation with verified \code{user == player\_id}, zero secret leakage).
 \end{itemize}
 
+% TODO(release-ci): Update run ID, commit hash, and figure if a newer final release CI run is captured on main.
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.90\linewidth]{figures/ci-security-overview.png}
-\caption{GitHub Actions CI summary on branch \code{main} (run \code{46863746014}, commit \code{ca75fa1}): all 8 jobs green, including \code{SAST (Semgrep)} (0 findings across 367 rules), \code{Dependencies (Trivy fs)}, \code{Images (Trivy image)} (0 CRITICAL/HIGH across all 15 images), \code{Misconfigurations (Trivy config)}, and live \code{Compose smoke, API tests and access regression}. Full logs and the \code{semgrep} artifact are viewable in the repository's \emph{Actions} tab.}
+\caption{GitHub Actions CI summary on branch \code{main} (run \code{46863746014}, commit \code{ca75fa1}, 02/12/2026): all 8 jobs green, including \code{SAST (Semgrep)} (0 findings reported across 367 rules), \code{Dependencies (Trivy fs)}, \code{Images (Trivy image)} (0 fixable CRITICAL/HIGH detected across all 15 images), \code{Misconfigurations (Trivy config)}, and live \code{Compose smoke, API tests and access regression}. Full logs and the \code{semgrep} artifact are viewable in the repository's \emph{Actions} tab.}
 \label{fig:ci-overview}
 \end{figure}
 
+% TODO(evidence-required — Towards the Deadline, p. 18):
+% Insert an authentic, legible screenshot of the final Semgrep SAST summary
+% (e.g., from the CI SAST job log or local semgrep scan output) once captured:
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.90\linewidth]{figures/semgrep-summary.png}
+% \caption{Final Semgrep SAST summary (367 rules on 497 files, 0 findings reported).}
+% \label{fig:semgrep-summary}
+% \end{figure}
+%
+% TODO(evidence-required — Towards the Deadline, p. 18):
+% Insert an authentic, legible Docker Scout overview screenshot of the built images
+% once executed locally against the built Compose images:
+% \begin{figure}[H]
+% \centering
+% \includegraphics[width=0.90\linewidth]{figures/docker-scout-overview.png}
+% \caption{Docker Scout vulnerability overview across the built Monster Tamers container images.}
+% \label{fig:docker-scout}
+% \end{figure}
+
 \begin{table}[H]
 \centering
-\caption{Container image vulnerability overview (Trivy \code{0.76.0}, CI run \code{46863746014}) and resolved findings.}
+\caption{Container image vulnerability overview detected by Trivy \code{0.76.0} (CI run \code{46863746014}, 02/12/2026) and resolved findings.}
 \label{tab:sec-triage}
 \small
 \begin{tabularx}{\linewidth}{@{}L{3.5cm}L{3.0cm}C{1.5cm}Y@{}}
@@ -826,22 +848,22 @@ Key assets are player credentials and encrypted usernames (\code{auth-db}), RS25
 \section{Use of Generative AI}
 % =====================================================================
 
-We used Generative AI coding assistants and agentic IDE/CLI workflows selectively as an engineering aid. We did not maintain an \code{AGENTS.md} file; instead, every session was grounded in the repository's explicit OpenAPI contracts, canonical \code{access-policy.json}, and automated verification scripts.
+We used \textbf{Google Gemini / Antigravity}, \textbf{OpenAI Codex}, and \textbf{Claude / Claude Code} selectively as coding and agentic IDE/CLI assistants. We did not maintain an \code{AGENTS.md} file; instead, every session was grounded in the repository's explicit OpenAPI contracts, canonical \code{access-policy.json}, and automated verification scripts.
 
 \textbf{Activities Assisted.}
-Generative AI assisted with: (1)~scaffolding repetitive Quarkus DTOs, Flyway migrations, and OpenAPI annotations; (2)~expanding unit and Bruno test coverage for edge cases (XP idempotency across multiple monsters, mid-saga recovery, refresh reuse revocation, and controlled defeat flows); (3)~triaging Semgrep/Trivy findings and drafting Nginx/PostgreSQL hardening rules; and (4)~cleaning documentation and formatting LaTeX. Core architectural boundaries, database ownership, and gameplay rules remained human decisions.
+These tools assisted with: (1)~scaffolding repetitive Quarkus backend DTOs, Flyway migrations, and OpenAPI annotations; (2)~expanding unit and Bruno test coverage for edge cases (XP idempotency across multiple monsters, mid-saga recovery, refresh reuse revocation, and controlled defeat flows); (3)~triaging Semgrep/Trivy findings and drafting Nginx/PostgreSQL hardening rules; (4)~frontend visual restyling and layout refinements in the standalone React client; and (5)~cleaning documentation and formatting LaTeX. Core architectural boundaries, database ownership, security policies, and gameplay rules remained human decisions.
 
 \textbf{Observed Advantages and Limitations.}
-AI tools sped up mechanical cross-service synchronization (e.g., keeping security filters identical across all six services) and helped surface edge cases such as concurrent starter selection and 4xx circuit-breaker handling. Four concrete limitations required constant oversight:
+AI assistants sped up mechanical cross-service synchronization (e.g., keeping security filters identical across all six services), accelerated UI styling iterations, and helped surface edge cases such as concurrent starter selection and 4xx circuit-breaker handling. Four concrete limitations required constant oversight:
 \begin{enumerate}
-  \item \emph{Drifting or inaccurate details:} generated summaries occasionally diverged from exact Java formulas (e.g., XP thresholds or mock return types) until verified directly against source files.
+  \item \emph{Drifting or inaccurate details:} generated summaries occasionally diverged from exact Java formulas or literal API paths until verified directly against source files and OpenAPI specs.
   \item \emph{Subtle test and build defects:} AI-written code initially missed Mockito imports, hit Hibernate L1-cache staleness in \code{RefreshAndLogoutTest}, and exposed a BuildKit parallel cache-mount race across the six Dockerfiles.
-  \item \emph{Documentation verbosity:} without strict editing, generated prose tended to repeat instructions or leave obsolete development checklists behind, requiring a manual cleanup pass.
+  \item \emph{Documentation verbosity:} without strict editing, generated prose tended to repeat instructions or leave obsolete development checklists behind, requiring manual cleanup.
   \item \emph{Security edge cases:} fail-closed behavior (such as stripping \code{X-Auth-Subject} upstream and committing refresh-family revocation before returning \code{400}) needed explicit review and adversarial testing.
 \end{enumerate}
 
 \textbf{Verification Discipline.}
-No AI-generated output was accepted on trust. Every change was inspected in \code{git diff} and verified via Maven \code{clean verify} (276 tests), frontend Vitest/ESLint/TypeScript checks (16 tests), live Docker Compose Bruno suites (416 requests), \code{security-check.sh} (47 checks), \code{check-audit-log.sh} (18 checks), Semgrep, Trivy, and an interactive browser playtest. No real credentials, private keys, or personal data were ever entered into prompts.
+No AI-generated output was accepted on trust. Changes were reviewed in \code{git diff} and checked against the automated suites (CI run \code{46863746014}: 276 Maven JUnit tests, 16 frontend Vitest/ESLint/TypeScript checks, 416 Bruno API requests, 47 \code{security-check.sh} checks, 18 \code{check-audit-log.sh} checks, Semgrep, and Trivy) as well as interactive browser playtesting. No real credentials, private keys, or personal data were entered into prompts.
 
 % =====================================================================
 \section{Additional Features and Known Limitations}
@@ -852,9 +874,9 @@ Beyond the 20 mandatory red and yellow stories, we implemented \textbf{5 optiona
 \subsection{Implemented Optional Features}
 
 \begin{itemize}
-  \item \textbf{Player Profile Customization (\code{US-04}):} Allows players to update \code{display\_name} and select an avatar (\ep{PATCH /api/players/me} in \code{players}, exposed on \code{/profile} in the web client). Personalizes player identity without exposing or copying the encrypted login username. Verified by \code{PlayersResourceTest} and Bruno \code{services/players/public/07..09}.
+  \item \textbf{Player Profile Customization (\code{US-04}):} Allows players to update \code{display\_name} and select an avatar (\ep{PATCH /api/players/me} in \code{players}, exposed on \code{/profile} in the web client). Personalizes player identity without exposing or copying the encrypted login username. Verified by \code{PlayersResourceTest} and Bruno \code{services/players/public/10..11}.
   \item \textbf{Curated Starter Selection (\code{US-07}):} \code{players} draws and persists a random 10-common-species pool per run (\ep{GET/POST /api/players/me/starters}), letting players pick 3 distinct starters to define their opening elemental strategy. Verified by \code{e2e/03,05,20,21,30}.
-  \item \textbf{Monster Leveling and Custom Nicknames (\code{US-13}):} Participating team members gain XP on victory and level up automatically with persistent stat growth; players can also set or clear validated nicknames (\ep{PATCH /api/collection/\{owned\_id\}} in \code{monsters} + inline UI editor). Verified by \code{MonstersResourceTest} and Bruno \code{services/monsters/public/17..19}, \code{internal/09..10b}.
+  \item \textbf{Monster Leveling and Custom Nicknames (\code{US-13}):} Participating team members gain XP on victory and level up automatically with persistent stat growth; players can also set or clear validated nicknames (\ep{PATCH /api/collection/\{owned\_id\}} in \code{monsters} + inline UI editor). Verified by \code{MonstersResourceTest} and Bruno \code{services/monsters/public/18..19}, \code{internal/09..10b}.
   \item \textbf{Tactical Battle Actions, Flee/Abandon, and 28-Ability Battle Engine (\code{US-21}, \code{US-22}):} Supports \code{attack}, \code{switch}, and speed-based \code{flee} (blocked in boss fights), plus run abandonment (\ep{POST /api/runs/current/abandon}). The Battle Engine resolves all 28 species abilities, including 7 stateful effects (\code{heal}, \code{reflect}, \code{stun}, \code{revive}, \code{random\_boost}, \code{copy\_ability}, \code{invert\_advantage}), verified by \code{AbilityEngineTest} and a full Stage~1--8 browser playtest concluding with Stage~8 Boss \emph{Omnivoid} (Turn~23, status \code{won}, 30 hash-chained history records).
   \item \textbf{Session UX, Live Integrity Badge, and Scheduled Recovery:} The standalone React client (Figure~\ref{fig:ui}) implements single-flight token refresh with multi-tab coordination, server-side logout, and a live hash-chain verification indicator backed by \ep{GET /api/history/verify}. On the backend, \code{EncounterSweepScheduler} (60\,s interval) automatically expires idle battles, flushes pending outbox records, and resumes interrupted run resets.
 \end{itemize}

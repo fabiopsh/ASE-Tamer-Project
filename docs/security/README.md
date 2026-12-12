@@ -8,23 +8,22 @@ Automated security gates run on every push and pull request in [`.github/workflo
 
 ---
 
-## Latest CI Verification (02/12/2026 — GitHub Actions Run `46861951783`)
+## Attested CI Baseline (02/12/2026 — GitHub Actions Run `46863746014`, commit `ca75fa1`)
 
-All 8 CI jobs passed on branch `main`:
+All 8 CI jobs passed on branch `main` in run `46863746014` (commit `ca75fa1`, captured in `engineering/report-source/figures/ci-security-overview.png`), immediately following run `46861951783` (commit `50c45b4`, same day, which verified the Nginx `1.31.7` upgrade and empty `.trivyignore`) after adding the 7-day Dependabot cooldown and unifying deliverables. Values below reflect what each scanner and suite reported on that attested run rather than an absolute guarantee of zero vulnerabilities:
 
-| Job | Tool / Command | Result |
+| Job | Tool / Command | Attested Result (run `46863746014`) |
 |---|---|---|
-| `SAST (Semgrep)` | `semgrep/semgrep:1.182.0` (`p/java`, `p/typescript`, `p/react`, `p/dockerfile`, `p/secrets`, `p/owasp-top-ten`) | **0 ERROR** findings |
-| `Dependencies (Trivy fs)` | `aquasec/trivy:0.76.0 fs --offline-scan --severity CRITICAL,HIGH --ignore-unfixed` | **0 CRITICAL, 0 HIGH** |
-| `Images (Trivy image)` | `aquasec/trivy:0.76.0 image --severity CRITICAL,HIGH --ignore-unfixed` across all 15 built images | **0 CRITICAL, 0 HIGH** (0 exceptions) |
-| `Misconfigurations (Trivy config)` | `aquasec/trivy:0.76.0 config --severity CRITICAL,HIGH .` | **0 CRITICAL, 0 HIGH** |
+| `SAST (Semgrep)` | `semgrep/semgrep:1.182.0` (`p/java`, `p/typescript`, `p/react`, `p/dockerfile`, `p/secrets`, `p/owasp-top-ten`) | **0 findings** reported (0 ERROR, 0 WARNING; 367 rules / 497 files) |
+| `Dependencies (Trivy fs)` | `aquasec/trivy:0.76.0 fs --offline-scan --severity CRITICAL,HIGH --ignore-unfixed` | **0 fixable CRITICAL, 0 HIGH** detected |
+| `Images (Trivy image)` | `aquasec/trivy:0.76.0 image --severity CRITICAL,HIGH --ignore-unfixed` across all 15 built images | **0 fixable CRITICAL, 0 HIGH** detected (0 exceptions) |
+| `Misconfigurations (Trivy config)` | `aquasec/trivy:0.76.0 config --severity CRITICAL,HIGH .` | **0 CRITICAL, 0 HIGH** detected |
 | `Workflow copy & policy sync` | `diff -u .github/workflows/ci.yml docs/ci/ci.yml` + `scripts/check-policy-sync.sh` | **52 rules verified** |
 | `Backend build and tests` | `mvn -B -f backend/pom.xml verify` | **276 / 276 JUnit** |
 | `Frontend lint, tests and build` | `tsc -b`, `eslint .`, `vitest run`, `vite build` | **16 / 16 Vitest**, 0 prod `npm audit` vulns |
 | `Compose smoke, API & security` | Bruno (`component`, `integration`, `e2e`, `access`), `check-audit-log.sh`, `security-check.sh` | **416 / 416 Bruno**, **18 / 18 audit**, **47 / 47 self-attack** |
 
-The Bruno total above records that historical CI run. Current request definitions and local
-verification totals, which include variable loop repetitions, are in the [Bruno README](../tests/bruno/README.md).
+The counts above record that attested `02/12/2026` CI baseline (`46863746014`). Subsequent `main` merges (`3c1f206`, `da68be5`) added downstream-4xx recovery tests ([`docs/tests/4xx/FIX-VERIFICATION.md`](../tests/4xx/FIX-VERIFICATION.md)) and extra Bruno coverage; current Bruno request definitions and local verification totals, which include variable loop repetitions, are in the [Bruno README](../tests/bruno/README.md).
 
 ---
 
@@ -80,7 +79,7 @@ scripts/security-check.sh https://localhost:8443 tamer-ca.crt
 | `DS-0002` missing `USER` (HIGH), `DS-0031` env name false positive (CRITICAL) | `gateway/Dockerfile` | **Fixed:** explicit `USER 101` and renamed rate-limit variables to `LOGIN_RATE_LIMIT` / `LOGIN_RATE_BURST`. |
 | UBI9 runtime OS packages (`expat`, `libxml2`, `python3`, `util-linux`, 13 HIGH) | All 6 backend images | **Fixed:** `microdnf -y update --nodocs && microdnf clean all` in runtime stage. |
 | UBI9 `krb5-libs 1.21.1-10.el9_8.1` (14 HIGH, unreachable KDC/kadmind) | All 6 backend images | **Resolved upstream:** temporarily ignored until `2026-11-30`; upstream UBI9 shipped the fix, verified clean in CI (`01/12/2026`), and `.trivyignore` cleared to **0 entries**. |
-| `nginx 1.30.6-r1` (`CVE-2026-113425`, `-121810`, `-123007`, `-123633`, `-118899`, `-123634`, 4 CRITICAL / 2 HIGH) | `gateway/Dockerfile`, `frontend/Dockerfile` | **Fixed (`02/12/2026`):** upgraded base image to `nginxinc/nginx-unprivileged:1.31.7-alpine3.24` + `apk upgrade --no-cache`; verified **0 CRITICAL, 0 HIGH** in CI run `46861951783`. |
+| `nginx 1.30.6-r1` (`CVE-2026-113425`, `-121810`, `-123007`, `-123633`, `-118899`, `-123634`, 4 CRITICAL / 2 HIGH) | `gateway/Dockerfile`, `frontend/Dockerfile` | **Fixed (`02/12/2026`):** upgraded base image to `nginxinc/nginx-unprivileged:1.31.7-alpine3.24` + `apk upgrade --no-cache`; verified **0 fixable CRITICAL, 0 HIGH** detected by Trivy in CI run `46861951783` (`50c45b4`) and confirmed in run `46863746014` (`ca75fa1`). |
 
 ---
 
