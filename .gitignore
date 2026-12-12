@@ -26,3 +26,7 @@ node_modules/
 .test-secrets/
 docs/tests/bruno/.env
 tamer-ca.crt
+
+# Generated E2E observations (kept locally)
+/docs/tests/4xx/evidence/observations.json
+/docs/tests/4xx/evidence/fix/observations.json

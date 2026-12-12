@@ -1,0 +1,251 @@
+{
+  "project": "tamer-4xx-fix-20261211",
+  "source_commit": "60ccbb166c54845879c2929b64734e5dcd25b9fe",
+  "production_source_hash_before": "b2ec87346d90c7db83a969b9d12365dc17309f292ef216bef88b1067ff074aa8",
+  "production_source_hash_after": "b2ec87346d90c7db83a969b9d12365dc17309f292ef216bef88b1067ff074aa8",
+  "results": [
+    {
+      "name": "control-no-fault",
+      "operation": "reward",
+      "fault_status": null,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "A-reward-403",
+      "operation": "reward",
+      "fault_status": 403,
+      "verdict": "NON RIPRODOTTO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "B-xp-400",
+      "operation": "xp",
+      "fault_status": 400,
+      "verdict": "NON RIPRODOTTO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "C-history-403",
+      "operation": "history",
+      "fault_status": 403,
+      "verdict": "NON RIPRODOTTO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "D-archive-403",
+      "operation": "archive",
+      "fault_status": 403,
+      "verdict": "NON RIPRODOTTO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "D-teams-403",
+      "operation": "teams",
+      "fault_status": 403,
+      "verdict": "NON RIPRODOTTO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "D-new-run-403",
+      "operation": "new_run",
+      "fault_status": 403,
+      "verdict": "NON RIPRODOTTO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "control-reward-503",
+      "operation": "reward",
+      "fault_status": 503,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "control-xp-503",
+      "operation": "xp",
+      "fault_status": 503,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "control-history-503",
+      "operation": "history",
+      "fault_status": 503,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "control-reset-503",
+      "operation": "archive",
+      "fault_status": 503,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "control-xp-response-lost",
+      "operation": "xp",
+      "fault_status": 503,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "control-reward-response-lost",
+      "operation": "reward",
+      "fault_status": 503,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "control-history-response-lost",
+      "operation": "history",
+      "fault_status": 503,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "control-new-run-response-lost",
+      "operation": "new_run",
+      "fault_status": 503,
+      "verdict": "CONTROLLO SUPERATO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "A-reward-401",
+      "operation": "reward",
+      "fault_status": 401,
+      "verdict": "NON RIPRODOTTO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "A-reward-404",
+      "operation": "reward",
+      "fault_status": 404,
+      "verdict": "NON RIPRODOTTO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    },
+    {
+      "name": "A-reward-429",
+      "operation": "reward",
+      "fault_status": 429,
+      "verdict": "NON RIPRODOTTO",
+      "operation_applied": true,
+      "invariant_violated": false,
+      "protected_during_fault": true,
+      "recovered_by_sweep": true,
+      "no_duplicates": true,
+      "regression_passed": true
+    }
+  ],
+  "execution": {
+    "mode": "regression",
+    "exit_code": 0,
+    "command": "python3 docs/tests/4xx/run.py --project tamer-4xx-fix-20261211 --mode regression"
+  },
+  "maven": {
+    "command": "JAVA_HOME=/Library/Java/JavaVirtualMachines/temurin-21.jdk/Contents/Home mvn -B -f backend/pom.xml -pl encounters verify",
+    "exit_code": 0,
+    "tests": 103,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "unchanged_report_files": {
+    "docs/Monster_Tamers_Final_Report.pdf": "1728555cc45a678815a22b3d330104477404a9179faa10fab063af754eb4e49f",
+    "docs/tests/4xx/REPORT.md": "31559644426019e64b30d962fb12918eadc801650706e6d4c7ea1945711d7aa7",
+    "engineering/report-source/Monster_Tamers_Final_Report.tex": "a016342334fc2ea5facd39f7023e9844c3d5b1d334b5e19c2251c819cd0b6d4b",
+    "engineering/report-source/figures/ci-security-overview.png": "5c59421625f6b596fb500f2666953e1d2e1ed40bb3263b8409da544bcfde6747"
+  },
+  "executed_files_sha256": {
+    "docs/tests/4xx/run.py": "fee6997262be18771dfbb25d39ae9a6915f33c17f16a9b90e3e94a11d8d7da6e",
+    "docs/tests/4xx/proxy.py": "2529faeb9a97d9659c16c8bef2c5b1a7a0b291836ee1c538f02b82e4207a0c20",
+    "docs/tests/4xx/compose.yml": "2ff006d826e65c161291b950db0d85126658f6a9d5f5b95db21dff49e68d1211",
+    "backend/encounters/src/main/java/it/unipi/ase/tamer/encounters/service/BattleCompletionService.java": "c0fbcbcad5d58755785437f6b777160cbf56cf09b6011a4d273ccbd9c720d21e",
+    "backend/encounters/src/main/java/it/unipi/ase/tamer/encounters/service/RunResetService.java": "7d788bd99958106a1c55afd130a005cb5cdf867fe7cff99bdf296fccce0b0be7",
+    "backend/encounters/src/test/java/it/unipi/ase/tamer/encounters/api/EncounterSweepSchedulerTest.java": "97ce2f8bbebc9b2922357236e51a0d1d11681c7d651997b2af859ad8a2fd17e2"
+  }
+}

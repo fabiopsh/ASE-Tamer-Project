@@ -1,0 +1,70 @@
+# Test-only overlay. run.py resolves this with a fresh project name and unique image tags.
+services:
+  gateway:
+    ports: !override
+      - "127.0.0.1:${FAULT_GATEWAY_PORT:-18443}:8443"
+    environment:
+      LOGIN_RATE_LIMIT: 6000r/m
+      LOGIN_RATE_BURST: "1000"
+      API_RATE_LIMIT: 6000r/m
+      API_RATE_BURST: "1000"
+  encounters:
+    environment:
+      TAMER_MONSTERS_URL: https://fault-proxy:8443
+      TAMER_HISTORY_URL: https://fault-proxy:8446
+      TAMER_TEAMS_URL: https://fault-proxy:8444
+      TAMER_PLAYERS_URL: https://fault-proxy:8442
+      TAMER_SWEEP_INTERVAL: 2s
+    depends_on:
+      fault-proxy:
+        condition: service_healthy
+  fault-cert:
+    image: tamer/init-secrets:dev
+    user: "10001:10001"
+    network_mode: none
+    read_only: true
+    tmpfs: [/tmp]
+    entrypoint: [/bin/sh, -ec]
+    command:
+      - |
+        mkdir -p /secrets/tests/proxy
+        openssl req -new -newkey rsa:2048 -nodes -subj /CN=fault-proxy \
+          -keyout /secrets/tests/proxy/server.key -out /tmp/proxy.csr 2>/dev/null
+        printf 'subjectAltName=DNS:fault-proxy\nextendedKeyUsage=serverAuth\n' > /tmp/proxy.ext
+        openssl x509 -req -in /tmp/proxy.csr -CA /secrets/ca/ca.crt \
+          -CAkey /secrets/ca/ca.key -set_serial 424242 -days 7 -sha256 \
+          -extfile /tmp/proxy.ext -out /secrets/tests/proxy/server.crt 2>/dev/null
+        chmod 644 /secrets/tests/proxy/server.key
+    volumes:
+      - secrets:/secrets
+    depends_on:
+      init-secrets:
+        condition: service_completed_successfully
+  fault-proxy:
+    image: python:3.12-slim
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      PYTHONDONTWRITEBYTECODE: "1"
+    command: [python, /test/proxy.py]
+    networks: [backend, edge]
+    ports:
+      - "127.0.0.1:${FAULT_CONTROL_PORT:-18080}:8080"
+    volumes:
+      - ./docs/tests/4xx/proxy.py:/test/proxy.py:ro
+      - type: volume
+        source: secrets
+        target: /certs
+        read_only: true
+        volume:
+          subpath: tests
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8080/state')"]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+    depends_on:
+      fault-cert:
+        condition: service_completed_successfully
