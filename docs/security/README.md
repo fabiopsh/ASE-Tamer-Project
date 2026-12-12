@@ -23,6 +23,9 @@ All 8 CI jobs passed on branch `main`:
 | `Frontend lint, tests and build` | `tsc -b`, `eslint .`, `vitest run`, `vite build` | **16 / 16 Vitest**, 0 prod `npm audit` vulns |
 | `Compose smoke, API & security` | Bruno (`component`, `integration`, `e2e`, `access`), `check-audit-log.sh`, `security-check.sh` | **416 / 416 Bruno**, **18 / 18 audit**, **47 / 47 self-attack** |
 
+The Bruno total above records that historical CI run. Current request definitions and local
+verification totals, which include variable loop repetitions, are in the [Bruno README](../tests/bruno/README.md).
+
 ---
 
 ## Reproducing Security Checks Locally

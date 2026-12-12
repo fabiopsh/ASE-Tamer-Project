@@ -1,7 +1,7 @@
 # Monster Tamers — API tests (Bruno)
 
 Component, integration, end-to-end (controlled victory and defeat), and access-security API suites.
-The exported JSON (Bruno/Postman v2.1 compatible — 10 files including `access.postman_collection.json`)
+The exported JSON (Bruno/Postman v2.1 compatible — 11 files including the opt-in won-run fixture suite)
 is in [`../json/`](../json/).
 
 ## Running the API tests
@@ -19,19 +19,33 @@ npm run test:e2e                    # core loop through the gateway
 npm run test:access:component       # access-security & refresh/logout regression against services
 npm run test:access:integration     # access-security & refresh/logout regression through the gateway
 npm test                            # all five runs above, in this order
-npm run export                      # re-export ../json/ (10 Postman v2.1 files)
+npm run export                      # re-export ../json/ (11 Postman v2.1 files)
 ```
 
 The runs need a fresh-enough stack, not an empty one: every folder registers its own random users.
 
-| Run | Environment | Folders | Verified (01/12/2026) |
-|---|---|---|---:|
-| component | `component` (`authUrl=https://localhost:9001`, …) | `services/**` | **203 / 203** |
-| integration | `integration` (every `*Url=https://localhost:8443`) | `services/<svc>/00-setup` + `services/<svc>/public` | **126 / 126** |
-| e2e | `integration` | `e2e/` | **53 / 53** |
-| access:component | `component` | `access/` | **17 / 17** |
-| access:integration | `integration` | `access/` | **17 / 17** |
-| **Total (`npm test`)** | — | all suites | **416 / 416** |
+| Run | Environment | Folders | Request definitions | Verified executions/tests (12/12/2026) |
+|---|---|---|---:|---:|
+| component | `component` (`authUrl=https://localhost:9001`, …) | `services/**` | 202 | **205 / 205** |
+| integration | `integration` (every `*Url=https://localhost:8443`) | `services/<svc>/00-setup` + `services/<svc>/public` | 126 | **129 / 129** |
+| e2e | `integration` | `e2e/` | 30 | **73 / 73** |
+| access:component | `component` | `access/` | 17 | **17 / 17** |
+| access:integration | `integration` | `access/` | 17 | **17 / 17** |
+| **Total (the five runs in `npm test`)** | — | all suites | **392** | **441 / 441** |
+
+The ordinary suites contain 249 distinct request files, each with one `test(...)` block. The
+separate won-run fixture suite adds 18 requests (267 distinct request files in total) and is
+not included in `npm test`. Public requests run in
+both component and integration, and access requests run in both environments. Executed requests
+and test blocks include loop repetitions (team fill, flee and E2E battles), so their totals vary
+between runs; the verified totals above are an observation, not a fixed expected count.
+Each suite exited 0. No request or test failed.
+
+This table records the latest ordinary-suite regression run via
+`npm run test:component:won-run -- --regressions`, using fresh project
+`tamer-bruno-won-7e7f21deb97d`. The runner maps the existing component/integration environments
+to that stack's dynamic ports and CA. The standard npm commands above still use their usual
+ports. No ordinary command, request file or assertion was changed.
 
 `internal/` folders run only in the component run: the gateway answers 404 for `/internal/*`
 (checked in `e2e/15-internal-not-exposed.bru`).
@@ -49,6 +63,8 @@ services/<svc>/
     *.bru              /internal/* requests (valid + invalid)
 e2e/                   01..14 controlled victory + XP/reward, 15..17 negative checks, 18..30 controlled defeat + archive/reset/new-run pool
 access/                01-setup-register … 17-refresh-after-logout-400 (access-security, refresh rotation & logout suite)
+component-fixtures/won-run/  opt-in terminal fixture: 01-reset (14 requests), 02-idempotency (4 requests)
+fixtures/won-run.sql    scoped terminal-run preparation; invoked only by run-won-fixture.py
 ```
 
 Folder order is fixed by `folder.bru` (`seq`): `00-setup` → `public` → `internal`. `internal/`
@@ -117,6 +133,7 @@ the battle ends (< 50 rounds), e2e runs both a controlled **victory** scenario (
 | monsters | `GET /api/abilities`, `/{id}` | 05, 07 | 06 no token, 08 unknown id |
 | monsters | `GET /api/elements` | 09 | 10 no token |
 | monsters | `GET /images/monsters/{file}` | 11 | 12 missing |
+| monsters | `HEAD /images/monsters/{file}` | 11b headers only (200) | 12b missing (404, no body assertion) |
 | monsters | `GET /api/collection` | 13 | 14 bad page |
 | monsters | `GET /api/collection/{owned_id}` | 15 | 16 unknown, 17 foreign |
 | monsters | `PATCH /api/collection/{owned_id}` | 18 | 19 invalid nickname |
@@ -128,7 +145,7 @@ the battle ends (< 50 rounds), e2e runs both a controlled **victory** scenario (
 | monsters | `GET /internal/collections/{pid}/instances` | internal 11 | internal 12 player token |
 | monsters | `POST /internal/collections/{pid}/archive` | internal 13, 14 retried | internal 18 player token |
 | teams | `GET /api/teams` | 01 | 02 no token, `access/06` bad signature |
-| teams | `POST /api/teams/validate` | 03 | 04 duplicate member |
+| teams | `POST /api/teams/validate` | 03 (200, `valid: true`) | 04 duplicate member (200, `valid: false`), 04b malformed member UUID (400 `VALIDATION_ERROR`) |
 | teams | `POST /api/teams` | 05, 15 up to five | 06 four members, 13 foreign monster, 16 sixth team |
 | teams | `GET /api/teams/{id}` | 07 | 08 unknown, 14 foreign |
 | teams | `PUT /api/teams/{id}` | 09 | 10 foreign |
@@ -144,7 +161,7 @@ the battle ends (< 50 rounds), e2e runs both a controlled **victory** scenario (
 | encounters | `GET /api/battles/current` | 15 | 20 no battle |
 | encounters | `POST /api/battles/current/actions` | 18 attack | 10 no battle, 16 unknown field, 17 switch to active |
 | encounters | `POST /api/runs/current/abandon` | 19 | 21 no run |
-| encounters | `POST /api/runs` (new run) | — (needs a won run: JUnit `BattleApiTest.stageEightBossWinsTheRunAndANewRunCanStart`) | 23 run not won |
+| encounters | `POST /api/runs` (new run) | `component-fixtures/won-run/01-reset/05` (202, coherent terminal fixture), `02-idempotency/01` (replay before starter choice) | 23 run not won (409 `NEW_RUN_NOT_ALLOWED`) |
 | encounters | `POST /internal/runs` | internal 01 (idempotent) | internal 02 second active, 03 missing field, 04 player token |
 | history | `GET /api/history` | 01, 03 outcome filter | 02 no token, 04 bad outcome, 05 bad size, `access/08` garbage token |
 | history | `GET /api/history/{id}` | 06 | 07 unknown, 08 no token, internal 11 foreign |
@@ -153,3 +170,74 @@ the battle ends (< 50 rounds), e2e runs both a controlled **victory** scenario (
 
 Not covered by Bruno: switching to a KO'd slot (needs a battle in a precise state; covered by
 `BattleTest` in the engine unit tests).
+
+### Opt-in component test: reset after a simulated won run
+
+With Docker Compose available, Python 3.10+ and the pinned npm dependencies installed, run
+from this directory:
+
+```bash
+npm run test:component:won-run
+npm run test:component:won-run -- --regressions  # also all five ordinary suites, on the same NEW stack
+```
+
+`run-won-fixture.py` reuses `docker-compose.yml` and `docker-compose.test.yml`, resolves them
+under a new random `tamer-bruno-won-*` project, gives built images dedicated tags and publishes
+services only on dynamic loopback ports. It rejects existing project containers/volumes,
+external/shared volumes or networks, and host mounts. It does not reuse any development stack
+or change the ordinary `.env` or CA files. TLS is verified using the new stack's CA.
+
+Registration, login, starter selection and team creation use real public APIs. The only SQL
+write is `fixtures/won-run.sql`, scoped to the freshly created player/run UUIDs. It requires
+an idle, unreset stage-1 run with no outbox entries and prepares the terminal state reachable
+after the stage-8 boss: `status=won`, stage 8, three wins in that stage, bosses `[1..8]`, an end
+time and no active battle. It preserves `reset_pending=false` and `reset_done=false`.
+No monster levels, XP, rewards, catalogue, templates, history or production code are changed
+by the fixture. The starter monsters and squad remain the real API-created resources.
+
+Before the POST, SQL reads verify the private reset flag, empty outbox and coherent state
+across services; Bruno checks the won run, active starters, saved squad and unrotated profile.
+The first POST must return exactly `202 {"status":"choose_starters"}`. Subsequent requests
+verify the preserved won run, archived original monsters, empty active collection and teams,
+rotated profile and a distinct ten-monster pool awaiting starter selection. The prepared
+profile run ID must still return 404 from encounters; no new encounter run is created yet.
+
+The replay is deliberately **before** choosing the new starters: the latest encounter run
+is still `won`, so `RunService.newRun` returns 202 again even with `reset_done=true`.
+It does not assume this status after a new starter selection. The second Bruno phase checks
+the exact same run ID/pool, and SQL snapshots before/after replay must be identical for runs,
+profile (including version), collection, teams/slots and outbox. SQL also verifies the reset
+really completed and archiving preserved monster identities, levels, XP and other data.
+
+The optional regression flag reuses the five ordinary commands from `package.json`, replacing
+only URLs, CA and the tests client secret with those belonging to the new stack. Assertions
+and request files are unchanged. The runner executes byte-for-byte copies of the request
+folders in a temporary collection without the ordinary `.env`: CLI 4.3.0 otherwise lets that
+file override even a subprocess's tests secret. This fixture scenario remains outside ordinary
+`npm test`.
+
+Verified on 12/12/2026 with `npm run test:component:won-run -- --regressions`:
+
+| Group | Passed requests/test blocks | Exit |
+|---|---:|---:|
+| Fixture: preconditions, 202 and persisted reset (`01-reset`) | 14 / 14 | 0 |
+| Fixture: replay before starter selection (`02-idempotency`) | 4 / 4 | 0 |
+| All five ordinary suites (table above) | 441 / 441 | 0 |
+| **Total for this invocation** | **459 / 459** | **0** |
+
+The runner's SQL checks also passed: reset completed, original monsters archived without other
+changes, teams/slots cleared, profile rotated, no new encounter run, and identical snapshots
+after replay. The ordinary suite total differs from the earlier 520-execution observation
+because battle/flee loops ran a different number of times; the assertions are unchanged.
+
+Evidence is saved in `.test-secrets/bruno-won/<project>/`: resolved Compose, startup/service
+logs, credential-free bootstrap transcript, SQL snapshots, Bruno output and `summary.json`.
+The temporary environment containing the player token is mode 0600 and deleted on exit.
+By default only this invocation's containers/networks are removed. **All volumes are retained**;
+the runner never removes volumes or uses `down -v`. `--keep` also keeps its new containers.
+
+**Coverage limit:** this tests reset after a victory simulated by a coherent terminal fixture,
+not the actual progression through 24 battles. No battle is played and no corresponding battle
+history is fabricated. The ordinary E2E still covers a real single-battle victory and the
+defeat/reset path; `BattleApiTest.stageEightBossWinsTheRunAndANewRunCanStart` separately checks
+the final boss transition with mocked dependencies.

@@ -949,6 +949,50 @@
           ]
         },
         {
+          "name": "HEAD /images/monsters/001.png - valid: sprite headers",
+          "request": {
+            "method": "HEAD",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "",
+            "url": {
+              "raw": "{{monstersUrl}}/images/monsters/001.png",
+              "protocol": "",
+              "host": [
+                "{{monstersUrl}}"
+              ],
+              "path": [
+                "images",
+                "monsters",
+                "001.png"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Sprite HEAD is public and cacheable\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  expect(res.getHeader(\"content-type\")).to.contain(\"image/png\");",
+                  "  expect(res.getHeader(\"cache-control\")).to.contain(\"max-age=86400\");",
+                  "  expect(Number(res.getHeader(\"content-length\"))).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "GET /images/monsters/999.png - sprite missing",
           "request": {
             "method": "GET",
@@ -982,6 +1026,47 @@
                 "exec": [
                   "// Tests",
                   "test(\"404 for absent sprite\", () => {expect(res.getStatus()).to.equal(404);});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "HEAD /images/monsters/999.png - invalid: sprite missing",
+          "request": {
+            "method": "HEAD",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "description": "",
+            "url": {
+              "raw": "{{monstersUrl}}/images/monsters/999.png",
+              "protocol": "",
+              "host": [
+                "{{monstersUrl}}"
+              ],
+              "path": [
+                "images",
+                "monsters",
+                "999.png"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"404 for absent sprite HEAD\", () => {",
+                  "  expect(res.getStatus()).to.equal(404);",
+                  "});"
                 ]
               }
             }

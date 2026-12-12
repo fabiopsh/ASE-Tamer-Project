@@ -1,0 +1,22 @@
+meta {
+  name: GET /api/runs/{nextRunId} - invalid: prepared run not opened
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{encountersUrl}}/api/runs/{{nextRunId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{playerToken}}
+}
+
+tests {
+  test("Prepared profile ID is not yet a persisted encounter run", () => {
+    expect(res.getStatus()).to.equal(404);
+    expect(res.getBody().error).to.equal("NOT_FOUND");
+  });
+}

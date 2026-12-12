@@ -1,0 +1,20 @@
+meta {
+  name: HEAD /images/monsters/001.png - valid: sprite headers
+  type: http
+  seq: 11.5
+}
+
+head {
+  url: {{monstersUrl}}/images/monsters/001.png
+  body: none
+  auth: none
+}
+
+tests {
+  test("Sprite HEAD is public and cacheable", () => {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getHeader("content-type")).to.contain("image/png");
+    expect(res.getHeader("cache-control")).to.contain("max-age=86400");
+    expect(Number(res.getHeader("content-length"))).to.be.above(0);
+  });
+}

@@ -1,0 +1,17 @@
+meta {
+  name: HEAD /images/monsters/999.png - invalid: sprite missing
+  type: http
+  seq: 12.5
+}
+
+head {
+  url: {{monstersUrl}}/images/monsters/999.png
+  body: none
+  auth: none
+}
+
+tests {
+  test("404 for absent sprite HEAD", () => {
+    expect(res.getStatus()).to.equal(404);
+  });
+}

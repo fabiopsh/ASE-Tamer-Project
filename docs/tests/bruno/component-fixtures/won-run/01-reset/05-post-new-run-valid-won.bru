@@ -1,0 +1,23 @@
+meta {
+  name: POST /api/runs - valid: reset terminal won fixture
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{encountersUrl}}/api/runs
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{playerToken}}
+}
+
+tests {
+  test("202 choose_starters after a won run", () => {
+    expect(res.getStatus()).to.equal(202);
+    expect(res.getHeader("content-type")).to.contain("application/json");
+    expect(res.getBody()).to.deep.equal({status: "choose_starters"});
+  });
+}

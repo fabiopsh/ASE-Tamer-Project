@@ -1,0 +1,24 @@
+meta {
+  name: GET /api/players/me - valid: profile before won reset
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{playersUrl}}/api/players/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{playerToken}}
+}
+
+tests {
+  test("Profile still references the won run with starters chosen", () => {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().player_id).to.equal(bru.getEnvVar("playerId"));
+    expect(res.getBody().current_run_id).to.equal(bru.getEnvVar("runId"));
+    expect(res.getBody().starters_chosen).to.equal(true);
+  });
+}

@@ -1,0 +1,24 @@
+meta {
+  name: GET /api/players/me - valid: stable after reset replay
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{playersUrl}}/api/players/me
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{playerToken}}
+}
+
+tests {
+  test("Replay does not rotate the profile again", () => {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().player_id).to.equal(bru.getEnvVar("playerId"));
+    expect(res.getBody().current_run_id).to.equal(bru.getEnvVar("nextRunId"));
+    expect(res.getBody().starters_chosen).to.equal(false);
+  });
+}

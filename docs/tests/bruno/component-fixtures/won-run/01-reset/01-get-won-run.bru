@@ -1,0 +1,32 @@
+meta {
+  name: GET /api/runs/current - valid: terminal won fixture
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{encountersUrl}}/api/runs/current
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{playerToken}}
+}
+
+tests {
+  test("Latest run is won and awaits reset", () => {
+    expect(res.getStatus()).to.equal(200);
+    const b = res.getBody();
+    expect(b.run_id).to.equal(bru.getEnvVar("runId"));
+    expect(b.status).to.equal("won");
+    expect(b.stage).to.equal(8);
+    expect(b.wins_in_stage).to.equal(3);
+    expect(b.bosses_defeated).to.deep.equal([1,2,3,4,5,6,7,8]);
+    expect(b.reset_pending).to.equal(false);
+    expect(b.battle_in_progress).to.equal(false);
+    expect(b.boss_available).to.equal(false);
+    expect(b.ended_at).to.be.a("string");
+    bru.setVar("wonEndedAt", b.ended_at);
+  });
+}
