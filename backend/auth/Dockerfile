@@ -6,6 +6,7 @@ FROM maven:3.9.16-eclipse-temurin-21 AS build
 WORKDIR /src
 # The aggregator needs every module pom to resolve the reactor
 COPY pom.xml .
+COPY maven-settings.xml .
 COPY auth/pom.xml auth/
 COPY players/pom.xml players/
 COPY monsters/pom.xml monsters/
@@ -14,7 +15,7 @@ COPY encounters/pom.xml encounters/
 COPY history/pom.xml history/
 COPY security security
 COPY auth/src auth/src
-RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -q -Daether.remoteRepositoryFilter.prefixes=false -Daether.connector.http.retryHandler.count=8 -Daether.connector.http.retryHandler.intervalMax=30000 -pl auth -am package -DskipTests
+RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -q -s maven-settings.xml -Daether.remoteRepositoryFilter.prefixes=false -pl auth -am package -DskipTests
 
 # ---- runtime stage: non-root (requirements §6) ----
 FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.24
