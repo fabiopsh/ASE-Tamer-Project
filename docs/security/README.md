@@ -14,7 +14,7 @@ All 8 CI jobs passed on branch `main` in run `46863746014` (commit `ca75fa1`, ca
 
 | Job | Tool / Command | Attested Result (run `46863746014`) |
 |---|---|---|
-| `SAST (Semgrep)` | `semgrep/semgrep:1.182.0` (`p/java`, `p/typescript`, `p/react`, `p/dockerfile`, `p/secrets`, `p/owasp-top-ten`) | **0 findings** reported (0 ERROR, 0 WARNING; 367 rules / 497 files) |
+| `SAST (Semgrep)` | `semgrep/semgrep:1.182.0` (`p/java`, `p/typescript`, `p/react`, `p/dockerfile`, `p/secrets`, `p/owasp-top-ten`) | **0 findings** reported (0 ERROR, 0 WARNING; 367 rules / 497 files; 3 documented inline false-positive suppressions) |
 | `Dependencies (Trivy fs)` | `aquasec/trivy:0.76.0 fs --offline-scan --severity CRITICAL,HIGH --ignore-unfixed` | **0 fixable CRITICAL, 0 HIGH** detected |
 | `Images (Trivy image)` | `aquasec/trivy:0.76.0 image --severity CRITICAL,HIGH --ignore-unfixed` across all 15 built images | **0 fixable CRITICAL, 0 HIGH** detected (0 exceptions) |
 | `Misconfigurations (Trivy config)` | `aquasec/trivy:0.76.0 config --severity CRITICAL,HIGH .` | **0 CRITICAL, 0 HIGH** detected |
@@ -68,6 +68,7 @@ scripts/security-check.sh https://localhost:8443 tamer-ca.crt
 | `request-host-used` (WARNING) | `gateway/snippets/proxy.conf` | **Fixed:** gateway sends explicit `Host: $upstream_host` instead of client `Host`. |
 | `github-actions-mutable-action-tag` (WARNING ×16) | `.github/workflows/ci.yml` | **Fixed:** every GitHub Action pinned to an immutable commit SHA. |
 | `dynamic-proxy-host` (WARNING) | `gateway/snippets/proxy.conf` | **Documented false positive (`# nosemgrep`):** `$upstream_host` is a static literal per `location`, never user input. |
+| `dynamic-proxy-host` (WARNING) | `gateway/templates/default.conf.template` | **Documented false positive (`# nosemgrep`):** `$auth_host` is a static literal (`auth`) for the internal `auth_request` subrequest, never user input. |
 | `cors-misconfiguration` (WARNING) | `frontend/mock/server.mjs` | **Documented false positive (`// nosemgrep`):** local dev mock only; echoes `Origin` strictly after allow-list check. |
 
 ### Trivy (Dependencies, Images, Config)

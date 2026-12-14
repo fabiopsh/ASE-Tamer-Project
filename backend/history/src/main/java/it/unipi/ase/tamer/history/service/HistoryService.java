@@ -33,6 +33,7 @@ public class HistoryService {
 
     static final int DEFAULT_PAGE_SIZE = 20;
     static final int MAX_PAGE_SIZE = 50;
+    static final int VERIFY_BATCH_SIZE = 200;
 
     private static final String INSERT = """
             INSERT INTO encounter_records (
@@ -181,11 +182,21 @@ public class HistoryService {
     }
 
     /**
-     * Recomputes the player's entire SHA-256 chain from {@link HashChain#GENESIS_HASH} and checks it against
-     * {@code chain_heads} (detecting edits, deletions, truncations and sequence gaps).
+     * Recomputes the player's entire SHA-256 chain from {@link HashChain#GENESIS_HASH} in bounded
+     * batches and checks it against {@code chain_heads} (detecting edits, deletions, truncations
+     * and sequence gaps without loading the full history into heap).
      */
     @Transactional
     public VerifyHistoryResponse verify(UUID playerId) {
+        return verify(playerId, VERIFY_BATCH_SIZE);
+    }
+
+    /** Package/test-visible overload allowing a custom batch size while preserving bounded memory. */
+    @Transactional
+    public VerifyHistoryResponse verify(UUID playerId, int batchSize) {
+        if (batchSize < 1) {
+            throw new IllegalArgumentException("batchSize must be >= 1");
+        }
         Session session = em.unwrap(Session.class);
         List<Object[]> headRows = session.createNativeQuery(READ_HEAD, Object[].class)
                 .setParameter("playerId", playerId)
@@ -193,10 +204,8 @@ public class HistoryService {
         Long headSeq = headRows.isEmpty() ? null : ((Number) headRows.get(0)[0]).longValue();
         String headHash = headRows.isEmpty() ? null : ((String) headRows.get(0)[1]).trim();
 
-        List<EncounterRecord> records = EncounterRecord.<EncounterRecord>list(
-                "playerId = ?1 order by seq asc nulls last, recordedAt asc, encounterId asc", playerId);
-
-        if (records.isEmpty()) {
+        int totalRecords = Math.toIntExact(EncounterRecord.count("playerId = ?1", playerId));
+        if (totalRecords == 0) {
             if (headSeq == null || headSeq == 0L) {
                 String currentHead = headHash != null ? headHash : HashChain.GENESIS_HASH;
                 return new VerifyHistoryResponse(true, 0, currentHead, null, null);
@@ -207,31 +216,51 @@ public class HistoryService {
 
         long expectedSeq = 1L;
         String expectedPrev = HashChain.GENESIS_HASH;
-        for (EncounterRecord e : records) {
-            if (e.seq == null || e.seq != expectedSeq) {
-                return new VerifyHistoryResponse(false, records.size(),
-                        headHash != null ? headHash : expectedPrev, e.encounterId, expectedSeq);
+        long verifiedCount = 0L;
+        int pageIndex = 0;
+
+        while (true) {
+            List<EncounterRecord> batch = EncounterRecord
+                    .<EncounterRecord>find(
+                            "playerId = ?1 order by seq asc nulls last, recordedAt asc, encounterId asc",
+                            playerId)
+                    .page(Page.of(pageIndex, batchSize))
+                    .list();
+            if (batch.isEmpty()) {
+                break;
             }
-            String storedPrev = e.prevHash == null ? null : e.prevHash.trim();
-            String storedHash = e.hash == null ? null : e.hash.trim();
-            if (!expectedPrev.equals(storedPrev)) {
-                return new VerifyHistoryResponse(false, records.size(),
-                        headHash != null ? headHash : expectedPrev, e.encounterId, expectedSeq);
+            for (EncounterRecord e : batch) {
+                if (e.seq == null || e.seq != expectedSeq) {
+                    return new VerifyHistoryResponse(false, totalRecords,
+                            headHash != null ? headHash : expectedPrev, e.encounterId, expectedSeq);
+                }
+                String storedPrev = e.prevHash == null ? null : e.prevHash.trim();
+                String storedHash = e.hash == null ? null : e.hash.trim();
+                if (!expectedPrev.equals(storedPrev)) {
+                    return new VerifyHistoryResponse(false, totalRecords,
+                            headHash != null ? headHash : expectedPrev, e.encounterId, expectedSeq);
+                }
+                String recomputed = HashChain.computeHash(expectedPrev, expectedSeq, HashChain.fromRecord(e));
+                if (!recomputed.equals(storedHash)) {
+                    return new VerifyHistoryResponse(false, totalRecords,
+                            headHash != null ? headHash : expectedPrev, e.encounterId, expectedSeq);
+                }
+                expectedPrev = recomputed;
+                expectedSeq++;
+                verifiedCount++;
             }
-            String recomputed = HashChain.computeHash(expectedPrev, expectedSeq, HashChain.fromRecord(e));
-            if (!recomputed.equals(storedHash)) {
-                return new VerifyHistoryResponse(false, records.size(),
-                        headHash != null ? headHash : expectedPrev, e.encounterId, expectedSeq);
+            em.clear();
+            if (batch.size() < batchSize) {
+                break;
             }
-            expectedPrev = recomputed;
-            expectedSeq++;
+            pageIndex++;
         }
 
-        if (headSeq == null || headSeq != records.size() || !expectedPrev.equals(headHash)) {
-            return new VerifyHistoryResponse(false, records.size(),
+        if (headSeq == null || headSeq != verifiedCount || !expectedPrev.equals(headHash)) {
+            return new VerifyHistoryResponse(false, Math.toIntExact(verifiedCount),
                     headHash != null ? headHash : expectedPrev, null, expectedSeq);
         }
-        return new VerifyHistoryResponse(true, records.size(), expectedPrev, null, null);
+        return new VerifyHistoryResponse(true, Math.toIntExact(verifiedCount), expectedPrev, null, null);
     }
 
     private StoreResult findExisting(Session session, UUID encounterId, UUID playerId) {
