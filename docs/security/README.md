@@ -20,7 +20,7 @@ All 8 CI jobs passed on branch `main` in run `49318674495` (commit `0d46e64`, 14
 | `Misconfigurations (Trivy config)` | `aquasec/trivy:0.76.0 config --severity CRITICAL,HIGH .` | **0 CRITICAL, 0 HIGH** detected |
 | `Workflow copy & policy sync` | `diff -u .github/workflows/ci.yml docs/ci/ci.yml` + `scripts/check-policy-sync.sh` | **52 rules verified** |
 | `Backend build and tests` | `mvn -B -s backend/maven-settings.xml -f backend/pom.xml verify` | **286 / 286 JUnit** |
-| `Frontend lint, tests and build` | `tsc -b`, `eslint .`, `vitest run`, `vite build` | **16 / 16 Vitest**, 0 prod `npm audit` vulns |
+| `Frontend lint, tests and build` | `tsc -b`, `eslint .`, `vitest run`, `vite build` | **16 / 16 Vitest**, 0 TS/ESLint errors (local `npm audit --omit=dev`: 0 vulns) |
 | `Compose smoke, API & security` | Bruno (`component`, `integration`, `e2e`, `access`), `check-audit-log.sh`, `security-check.sh` | **431 / 431 Bruno** (392 defs), **18 / 18 audit**, **47 / 47 self-attack** |
 
 Executed Bruno totals include variable battle-turn loop repetitions (431 on CI run `49318674495`; 441 in the local full-regression verification in [Bruno README](../tests/bruno/README.md), plus standalone downstream-4xx recovery evidence in [`docs/tests/4xx/FIX-VERIFICATION.md`](../tests/4xx/FIX-VERIFICATION.md)). On branch `feature/cyclic-dependency` (`25f1b8c`), removing the `players <-> encounters` cycle increased backend JUnit tests to **288** (`encounters`: 105) and streamlined Bruno to **386** ordinary definitions (`196` component, replacing `encounters/internal/` with `players/internal/07..09`, plus `18` opt-in `won-run` requests); the table above retains the attested `main` CI run `49318674495` until the post-merge CI run completes.

@@ -5,14 +5,6 @@ tags:
 - name: players-internal
 components:
   schemas:
-    Body:
-      type: object
-      required:
-      - name
-      properties:
-        name:
-          type: string
-          pattern: \S
     ChooseStartersRequest:
       type: object
       properties:
@@ -426,121 +418,6 @@ paths:
       security:
       - bearerAuth:
         - service
-  /probe/body:
-    post:
-      operationId: ProbeResource_body
-      parameters:
-      - name: size
-        in: query
-        schema:
-          type: integer
-          format: int32
-          maximum: 50
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/Body"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Body"
-        "401":
-          description: Not Authorized
-        "403":
-          description: Not Allowed
-        "400":
-          description: Bad Request
-      summary: Body
-      tags:
-      - Probe Resource
-      security:
-      - bearerAuth:
-        - player
-  /probe/boom:
-    get:
-      operationId: ProbeResource_boom
-      responses:
-        "200":
-          description: OK
-          content:
-            text/plain:
-              schema:
-                type: string
-        "401":
-          description: Not Authorized
-        "403":
-          description: Not Allowed
-      summary: Boom
-      tags:
-      - Probe Resource
-      security:
-      - bearerAuth:
-        - player
-  /probe/conflict:
-    get:
-      operationId: ProbeResource_conflict
-      responses:
-        "200":
-          description: OK
-          content:
-            text/plain:
-              schema:
-                type: string
-        "401":
-          description: Not Authorized
-        "403":
-          description: Not Allowed
-      summary: Conflict
-      tags:
-      - Probe Resource
-      security:
-      - bearerAuth:
-        - player
-  /probe/player:
-    get:
-      operationId: ProbeResource_player
-      responses:
-        "200":
-          description: OK
-          content:
-            text/plain:
-              schema:
-                type: string
-        "401":
-          description: Not Authorized
-        "403":
-          description: Not Allowed
-      summary: Player
-      tags:
-      - Probe Resource
-      security:
-      - bearerAuth:
-        - player
-  /probe/service:
-    get:
-      operationId: ProbeResource_service
-      responses:
-        "200":
-          description: OK
-          content:
-            text/plain:
-              schema:
-                type: string
-        "401":
-          description: Not Authorized
-        "403":
-          description: Not Allowed
-      summary: Service
-      tags:
-      - Probe Resource
-      security:
-      - bearerAuth:
-        - service
 info:
   title: Monster Tamers - players
   version: 0.1.0
@@ -548,7 +425,7 @@ info:
     \ token, internal endpoints (/internal/*) a service token; both are Bearer JWTs\
     \ from the auth service. Errors use {error, message, details}."
 servers:
-- url: http://localhost:8080
+- url: https://localhost:8443
   description: Auto generated value
-- url: http://0.0.0.0:8080
+- url: https://0.0.0.0:8443
   description: Auto generated value

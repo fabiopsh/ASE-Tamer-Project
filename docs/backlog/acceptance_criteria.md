@@ -80,7 +80,7 @@ Test references:
 | # | Criterion | Tests |
 |---|---|---|
 | 1 | **Given** I registered, **when** I request the starter pool twice, **then** the same 10 distinct common species are offered for the current run. | `PoolGeneratorTest#picksTenDistinctCommonsWithSeededRandom`; Bruno `services/players/public/03-get-pool-valid` |
-| 2 | **Given** I have not chosen starters, **when** I choose three distinct offered species, **then** each is added once at level 1 and my run is opened. | Bruno `services/players/public/08-post-choose-valid` (requires EN-1), `services/monsters/internal/05-post-starters-valid` |
+| 2 | **Given** I have not chosen starters, **when** I choose three distinct offered species, **then** each is added once at level 1 and `starters_chosen` is set to `true` (so `encounters` lazily opens the run on first access). | Bruno `services/players/public/08-post-choose-valid`, `services/monsters/internal/05-post-starters-valid` |
 | 3 | **Given** I choose fewer than three, duplicates, or an outside species, **when** I submit, **then** I receive `400 INVALID_STARTERS`, with no collection change. | Bruno `services/players/public/05-post-choose-invalid-duplicate`, `06-post-choose-invalid-two`, `07-post-choose-invalid-outside-pool` |
 | 4 | **Given** I already chose starters, **when** I submit again, **then** I receive `409 STARTERS_ALREADY_CHOSEN`; a repeated internal grant must not add more instances. | Bruno `services/players/public/09-post-choose-invalid-second`, `services/monsters/internal/06-post-starters-idempotent` |
 
@@ -90,7 +90,7 @@ Test references:
 
 | # | Criterion | Tests |
 |---|---|---|
-| 1 | **Given** a persistent pool of ten common species, **when** I select three different listed species, **then** exactly those three become my starters. | Bruno `services/players/public/08-post-choose-valid` (requires EN-1) |
+| 1 | **Given** a persistent pool of ten common species, **when** I select three different listed species, **then** exactly those three become my starters. | Bruno `services/players/public/08-post-choose-valid` |
 | 2 | **Given** I have finished a run, **when** its id is sent for a new-run reset, **then** the next run has a new id and a new stable pool; retrying with the old id is a no-op. | Bruno `services/players/internal/03-post-new-run`, `04-post-new-run-retried` |
 
 ## US-09 — View my collection
@@ -169,7 +169,7 @@ Test references:
 |---|---|---|
 | 1 | **Given** one to three distinct active owned monsters from the same run, **when** I validate them, **then** I receive `200 {valid:true,errors:[]}` without saving anything. | `TeamValidatorTest#validOwnedActiveMembersInOrder`; Bruno `services/teams/public/03-post-validate-valid` |
 | 2 | **Given** a duplicate, a foreign id, an archived monster, or mixed-run instances, **when** I validate, **then** `valid:false` identifies each applicable rule. | `TeamValidatorTest#sizeAndDuplicateAndOwnershipErrorsAreCollected`, `#rejectsArchivedAndMixedRunMembers`; Bruno `services/teams/public/04-post-validate-invalid-duplicate`, `13-post-create-invalid-foreign-monster` |
-| 3 | **Given** a previously saved team becomes invalid after a run change, **when** encounters requests it internally, **then** teams rejects it with `409 TEAM_INVALID`. | Bruno `services/teams/internal/01-get-team-revalidated` (valid counterpart); negative integration test when EN-1 is available |
+| 3 | **Given** a previously saved team becomes invalid after a run change, **when** encounters requests it internally, **then** teams rejects it with `409 TEAM_INVALID`. | Bruno `services/teams/internal/01-get-team-revalidated` (valid counterpart); `BattleApiTest#invalidOrMissingTeam`, `#teamOfAnotherRunIsInvalid` |
 
 ## US-17 — Browse encounters
 
@@ -207,7 +207,7 @@ Test references:
 | 4 | **Given** a victory, **when** the battle ends, **then** the wild monster joins my collection at its level, every team member gets the XP, and the record is stored in history, all with the same `encounter_id`; if monsters is down the reward is shown as pending and retried both lazily and by the scheduled sweep. | `BattleApiTest#victoryGrantsRewardXpAndHistoryWithTheSameEncounterId`, `#rewardServiceDownMeansPendingRewardRetriedOnNextRequest`, `EncounterSweepSchedulerTest#sweepRetriesPendingBattleCompletions` |
 | 5 | **Given** I beat a stage boss, **when** the battle ends, **then** the run moves to the next stage; beating the stage-8 boss wins the run and `POST /api/runs` lets me choose new starters. | `RunRulesTest#stageEightBossWinsTheRun`, `BattleApiTest#bossVictoryMovesToTheNextStage`, `#stageEightBossWinsTheRunAndANewRunCanStart` |
 | 6 | **Given** a battle left idle for more than 30 minutes, or lost because the service restarted, **when** the scheduled sweep runs or I make my next request, **then** it is closed as `expired` or `interrupted` without reward and my run continues. | `BattleApiTest#idleBattleExpires`, `#battleMissingFromMemoryIsClosedAsInterrupted`, `EncounterSweepSchedulerTest#sweepExpiresIdleBattleWithoutPlayerRequest` |
-| 7 | **Given** the run reset fails because a service is down, **when** the scheduled sweep runs or I make my next request, **then** the reset is resumed; until it succeeds, starting a battle gives `409 RESET_PENDING`. | `BattleApiTest#failedResetIsResumedLater`, `EncounterSweepSchedulerTest#sweepResumesPendingRunResets`, `#permanent4xxDuringRunResetDoesNotWedgeResetPendingForever` |
+| 7 | **Given** the run reset fails because a service is down or rejects an internal call, **when** the scheduled sweep runs or I make my next request, **then** the reset stays pending and is resumed until it succeeds; until then, starting a battle gives `409 RESET_PENDING`. | `BattleApiTest#failedResetIsResumedLater`, `EncounterSweepSchedulerTest#sweepResumesPendingRunResets`, `#rejectedArchiveKeepsResetPendingUntilRecovery`, `#rejectedTeamResetStopsBeforeNewRunAndRecovers`, `#rejectedNewRunKeepsResetPendingAndRecovers` |
 
 ## US-20 — View encounter result details
 
@@ -275,7 +275,7 @@ Test references:
 | 3 | **Given** a reward, XP grant or history record is retried, **when** the service processes it again, **then** nothing is duplicated. | Bruno `services/monsters/internal/08-post-reward-idempotent`, `10-post-xp-idempotent`, `services/history/internal/02-post-store-idempotent` |
 | 4 | **Given** a stored encounter, **then** no API can change or delete it. | No update/delete endpoint exists in history (OpenAPI `docs/openapi/history.yaml`) |
 | 5 | **Given** two actions sent at the same time, **then** the battle advances one round per accepted action. | `scripts/security-check.sh` §6 |
-| 6 | **Given** a record is changed directly in the database, **when** I call `GET /api/history/verify`, **then** the broken link of the SHA-256 hash chain is reported; `UPDATE`/`DELETE` statements are rejected by the PostgreSQL append-only trigger (`V2__append_only.sql`). | `HashChainTest#hashIsDeterministic64HexAndKeyOrderInvariant`, `#hashChangesWhenPayloadSeqOrPrevHashChanges`, `HistoryResourceTest#verifyReturnsValidForEmptyAndPopulatedChain`, `#databaseTriggerBlocksUpdateAndDelete`, `#verifyDetectsTamperedRow`, `#concurrentInsertsForSamePlayerProduceValidSequentialChain`; Bruno `services/history/public/09-get-verify-valid`, `10-get-verify-unauthorized` |
+| 6 | **Given** a record is changed directly in the database, **when** I call `GET /api/history/verify`, **then** the broken link of the SHA-256 hash chain is reported; `UPDATE`/`DELETE`/`TRUNCATE` statements are rejected by the PostgreSQL append-only triggers (`V2__append_only.sql`, `V3__block_truncate.sql`). | `HashChainTest#hashIsDeterministic64HexAndKeyOrderInvariant`, `#hashChangesWhenPayloadSeqOrPrevHashChanges`, `HistoryResourceTest#verifyReturnsValidForEmptyAndPopulatedChain`, `#databaseTriggerBlocksUpdateAndDelete`, `#databaseTriggerBlocksTruncate`, `#verifyDetectsTamperedRow`, `#concurrentInsertsForSamePlayerProduceValidSequentialChain`; Bruno `services/history/public/09-get-verify-valid`, `10-get-verify-unauthorized` |
 
 ## US-28 — Play through a simple interface
 
@@ -286,4 +286,4 @@ Test references:
 | 1 | **Given** a browser, **when** I open the frontend, **then** I can register, log in, edit my profile (US-04), choose starters, nickname monsters (US-13), build a team, fight battles through Stage 8 (`Omnivoid`), verify my history hash chain, log out and resume on re-login without technical tools. | Full interactive browser E2E playtest (27/11/2026: Stage 1 → Stage 8 `Omnivoid`, 30 battles, hash chain verified); API loop: e2e `e2e/01-register` … `14-collection-after-battle` |
 | 2 | **Given** an action is refused (invalid team, no active run, expired access token, network error), **when** the API returns an error, **then** the UI transparently refreshes tokens or shows a clear error / ErrorBoundary fallback instead of failing silently. | Vitest (`session-refresh.test.ts`, `storage.test.ts`, `battleText.test.ts`, 16/16 passed); browser E2E playtest |
 | 3 | **Given** a monster or team name containing HTML, **when** the UI shows it, **then** it is rendered as text and protected by an HTTP Content-Security-Policy header. | `scripts/security-check.sh` §8 (no raw HTML rendering in `frontend/src`, CSP & `X-Content-Type-Options: nosniff`) |
-| 4 | **Given** the frontend source, **when** CI runs, **then** typecheck, lint, unit tests, production build and dependency audit succeed. | CI job `frontend` (`tsc -b` 0 errors, `eslint .` 0 errors, Vitest 16/16, `vite build` clean, `npm audit --omit=dev` 0 vulnerabilities) |
+| 4 | **Given** the frontend source, **when** CI runs, **then** typecheck, lint, unit tests, and production build succeed (with dependency vulnerability scanning covered by Trivy `fs` in CI and local `npm audit --omit=dev`). | CI job `frontend` (`tsc -b` 0 errors, `eslint .` 0 errors, Vitest 16/16, `vite build` clean); CI job `deps` (Trivy `fs` 0 fixable CRITICAL/HIGH) |

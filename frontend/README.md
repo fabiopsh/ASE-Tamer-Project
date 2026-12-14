@@ -31,7 +31,7 @@ directly (`https://localhost:8443`, another origin), so the gateway must allow t
 
 | Option | Default | Effect |
 |---|---|---|
-| `--build-arg VITE_GATEWAY_URL=...` | `https://localhost:8443` | Gateway URL baked into the build; it also sets the CSP `connect-src` and `img-src` |
+| `--build-arg VITE_GATEWAY_URL=...` | `https://localhost:8443` | Gateway URL baked into the JS bundle and Vite `<meta>` CSP (`frontend/nginx.conf` also sets the HTTP CSP header for `https://localhost:8443`) |
 | `-p 127.0.0.1:<PORT>:8080` | `8080` | Published host port (add the new origin to `CORS_ALLOWED_ORIGINS` too) |
 
 The container is read-only, has no secret and no network access to the backend.
@@ -148,6 +148,7 @@ mock/server.mjs              mock gateway for development
 |---|---|
 | `/login`, `/register`, `/starters` | Account and starter choice |
 | `/` | Dashboard: run progress, companions, shortcuts, resume battle |
+| `/profile` | Player profile: edit `display_name` and avatar preset (`US-03`, `US-04`) |
 | `/catalog`, `/catalog/:id`, `/collection`, `/collection/:ownedId` | Catalogue and owned monsters |
 | `/teams` | Saved teams in battle order; delete with confirmation |
 | `/teams/new`, `/teams/:id` | Team editor: up to three active monsters, order with arrows or drag, live check with `POST /api/teams/validate` (errors shown as returned) |
@@ -162,9 +163,11 @@ progress" (the server no longer serves it); the result stays in the history.
 
 ## Security notes
 
-- The access token is stored in `localStorage` under `tamer.session` (`{access_token, expires_at, refresh_token?}`,
-  `expires_at` in epoch milliseconds). A `401` clears it and returns to `/login`.
+- The session tokens are stored in `localStorage` under `tamer.session` (`{access_token, expires_at, refresh_token?}`,
+  `expires_at` in epoch milliseconds), with an in-memory fallback for restricted browsers. The API client proactively
+  refreshes tokens before expiry (single-flight, multi-tab lock) and retries once on `401` before clearing the session
+  and redirecting to `/login`.
 - `dangerouslySetInnerHTML` is never used (an ESLint rule forbids it): API text is always rendered as React text.
-- No CDN or third-party script: fonts are bundled from npm. The CSP is added only to the production build because the
-  dev server needs inline scripts for hot reload. Browsers ignore `frame-ancestors` inside a `<meta>` tag (a console
-  message says so); it takes effect only if the same policy is also sent as an HTTP header.
+- No CDN or third-party script: fonts are self-hosted `.woff2` files in `src/assets/fonts/`. The `<meta>` CSP is added
+  only to the production build (dev server needs inline scripts for hot reload), while `frontend/nginx.conf` enforces
+  the full HTTP `Content-Security-Policy` (including `frame-ancestors 'none'`) and `Permissions-Policy` headers.

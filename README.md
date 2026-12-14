@@ -135,11 +135,11 @@ docker run -d --name tamer-frontend -p 127.0.0.1:8081:8080 \
 |---|---|---|
 | `gateway` | Nginx `1.31.7` unprivileged | HTTPS termination & upstream TLS, CORS, per-IP rate limits, `auth_request` authorization, JSON request audit log |
 | `auth` | Quarkus 3.39.5 / Java 21 / Postgres 17 | Accounts (AES-256-GCM usernames, HMAC blind index, bcrypt-12), OAuth2 `password`/`refresh_token`/`client_credentials`, logout, `GET /internal/auth/authorize`, auth JSON audit log |
-| `players` | Quarkus 3.39.5 / Java 21 / Postgres 17 | Profile (`GET`/`PATCH /api/players/me`), persistent 10-starter pool, pre-run state & run opening |
+| `players` | Quarkus 3.39.5 / Java 21 / Postgres 17 | Profile (`GET`/`PATCH /api/players/me`), persistent 10-starter pool, pre-run state |
 | `monsters` | Quarkus 3.39.5 / Java 21 / Postgres 17 | 100-species catalogue, 28 abilities, 7 elements, public PNG sprites, active/archived collection, XP/leveling, nicknames |
 | `teams` | Quarkus 3.39.5 / Java 21 / Postgres 17 | Teams of 1–3 active owned monsters (max 5 per run), server-side validation, run reset |
-| `encounters` | Quarkus 3.39.5 / Java 21 / Postgres 17 | 8-stage roguelike runs (32 templates), server-side Battle Engine, transactional outbox, 60 s sweep scheduler, decoupled run reset |
-| `history` | Quarkus 3.39.5 / Java 21 / Postgres 17 | Append-only battle log (`BEFORE UPDATE OR DELETE` trigger), per-player SHA-256 hash chain, `GET /api/history/verify` |
+| `encounters` | Quarkus 3.39.5 / Java 21 / Postgres 17 | 8-stage roguelike runs (32 templates, lazy run opening from `players`), server-side Battle Engine (28 abilities), transactional outbox, 60 s sweep scheduler, decoupled run reset |
+| `history` | Quarkus 3.39.5 / Java 21 / Postgres 17 | Append-only battle log (`BEFORE UPDATE/DELETE/TRUNCATE` triggers), per-player SHA-256 hash chain, `GET /api/history/verify` |
 | `frontend` | React 19 / TypeScript / Vite 8 / Nginx `1.31.7` | Standalone SPA outside the backend network; zero business logic |
 
 | | |

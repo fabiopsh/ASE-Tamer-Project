@@ -3,16 +3,16 @@
 Permanent record of every finished encounter. It is written only by `encounters` and read by the player.
 It calls no other service: it only validates JWTs and uses its own database (`history-db`).
 
-- **Entity:** `EncounterRecord` (table `encounter_records`, migration `V1__init.sql`)
-- **User stories:** US-23, US-24 (P1), US-25 (P2, not implemented yet)
-- **Plan:** [docs/plan/08-history.md](../../docs/plan/08-history.md)
+- **Entities:** `EncounterRecord` (`encounter_records`), `ChainHead` (`chain_heads`); migrations `V1__init.sql`, `V2__append_only.sql` (`BEFORE UPDATE OR DELETE`), `V3__block_truncate.sql` (`BEFORE TRUNCATE`)
+- **User stories:** US-23, US-24, US-25 (append-only triggers, per-player SHA-256 hash chain, paginated `GET /api/history/verify`)
 
 ## Endpoints
 
 | Method | Path | Role | Description |
 |---|---|---|---|
-| POST | `/internal/history` | `service` | Store a finished encounter. Idempotent on `encounter_id`: `201` when stored, `200` when it already existed (nothing changes, the first write wins). Body: the record below; response: summary of the stored record |
+| POST | `/internal/history` | `service` | Store a finished encounter and advance the player's SHA-256 hash chain. Idempotent on `encounter_id`: `201` when stored, `200` when it already existed (nothing changes, the first write wins). Body: the record below; response: summary of the stored record |
 | GET | `/api/history?run_id=&outcome=&page=&size=` | `player` | Summaries of my encounters, newest first (`ended_at` descending). `size` default 20, max 50. Bad `outcome`, `run_id`, `page` or `size` give `400 VALIDATION_ERROR` |
+| GET | `/api/history/verify` | `player` | Recomputes the player's per-player SHA-256 hash chain in 200-row batches (`{valid, records, head_hash, first_invalid, first_broken_seq}`) |
 | GET | `/api/history/{encounter_id}` | `player` | Full record with team snapshot and turn log. Missing or not mine gives `404 NOT_FOUND` |
 
 `player_id` comes from the token on the public endpoints and is never returned. A player token on `/internal/*` gives `403`, no token gives `401`.
@@ -32,7 +32,7 @@ All names are `snake_case`; unknown fields are rejected with `400`.
   "xp_gained": 20,
   "turns": [ { "turn": 1, "events": [ "any json; at most 500 rounds; optional (default [])" ] } ],
   "rng_seed": "-4512345678901234567",
-  "engine_version": 1,
+  "engine_version": 2,
   "started_at": "2026-11-06T10:00:00Z", "ended_at": "2026-11-06T10:05:00Z"
 }
 ```

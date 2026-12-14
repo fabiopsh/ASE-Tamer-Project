@@ -294,6 +294,9 @@ public class RunService {
             if (!latest.resetDone) {
                 resets.begin(latest.runId, RunRules.WON);
                 resets.resume(latest.runId);
+            } else if (ensureActiveRun(playerId) != null) {
+                throw new ApiException(409, EncounterErrors.NEW_RUN_NOT_ALLOWED,
+                        "A new run can be started only after a won run.");
             }
             return new NewRunStatusResponse(NewRunStatusResponse.CHOOSE_STARTERS);
         });
