@@ -11,6 +11,7 @@ import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -52,6 +53,21 @@ public class PlayersInternalResource {
         // The service checks existence and creates atomically under the player advisory lock.
         var result = service.createProfile(request.playerId());
         return Response.status(result.created() ? 201 : 200).entity(result.player()).build();
+    }
+
+    @GET
+    @Path("/{pid}")
+    @Operation(summary = "Read a player's pre-run state, called by encounters for lazy run opening")
+    @APIResponse(responseCode = "200", description = "Player profile and pre-run state",
+            content = @Content(schema = @Schema(implementation = PlayerResponse.class)))
+    @APIResponse(responseCode = "401", description = "UNAUTHORIZED: missing or invalid token",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @APIResponse(responseCode = "403", description = "FORBIDDEN: not a service token",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @APIResponse(responseCode = "404", description = "NOT_FOUND",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    public PlayerResponse get(@PathParam("pid") UUID playerId) {
+        return service.profile(playerId);
     }
 
     @POST

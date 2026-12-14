@@ -12,7 +12,7 @@ CA_PATH=.test-secrets/ca.crt .venv/bin/locust -f docs/locust/locustfile.py --hos
     --headless -u 30 -r 5 -t 60s --csv docs/locust/results/run
 ```
 
-Include `docker-compose.test.yml`: it raises the gateway per-IP rate limit on `/api/auth/*`, otherwise concurrent virtual users registering from localhost receive `429`. Run against a warm stack (discarding the first cold-JVM run if started immediately after `docker compose up`). Without `--headless`, the Locust web UI listens on <http://localhost:8089>.
+Include `docker-compose.test.yml`: it raises the gateway per-IP rate limits on both `/api/auth/*` and `/api/*` (`6000r/m`, burst `1000`), otherwise concurrent virtual users from localhost receive `429`. Run against a warm stack (discarding the first cold-JVM run if started immediately after `docker compose up`). Without `--headless`, the Locust web UI listens on <http://localhost:8089>.
 
 ## Workload Design
 

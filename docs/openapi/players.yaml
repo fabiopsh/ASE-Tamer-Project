@@ -222,7 +222,7 @@ paths:
       - bearerAuth:
         - player
     post:
-      summary: "Choose three starter monsters and open the run (US-06, US-07)"
+      summary: "Choose three starter monsters for the current run (US-06, US-07)"
       operationId: PlayersResource_choose
       tags:
       - players
@@ -313,6 +313,46 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
           description: DEPENDENCY_UNAVAILABLE
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+      security:
+      - bearerAuth:
+        - service
+  /internal/players/{pid}:
+    get:
+      summary: "Read a player's pre-run state, called by encounters for lazy run opening"
+      operationId: PlayersInternalResource_get
+      tags:
+      - players-internal
+      parameters:
+      - name: pid
+        in: path
+        required: true
+        schema:
+          $ref: "#/components/schemas/UUID"
+      responses:
+        "200":
+          description: Player profile and pre-run state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PlayerResponse"
+        "401":
+          description: "UNAUTHORIZED: missing or invalid token"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: "FORBIDDEN: not a service token"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: NOT_FOUND
           content:
             application/json:
               schema:

@@ -36,6 +36,10 @@ class AccessPolicyTest {
         var createInternal = policy.match("POST", "/internal/players").orElseThrow();
         assertEquals(Set.of("service"), createInternal.roles());
 
+        var getInternal = policy.match("GET", "/internal/players/11111111-1111-4111-8111-111111111111")
+                .orElseThrow();
+        assertEquals(Set.of("service"), getInternal.roles());
+
         var newRun = policy.match("POST", "/internal/players/11111111-1111-4111-8111-111111111111/new-run")
                 .orElseThrow();
         assertEquals(Set.of("service"), newRun.roles());

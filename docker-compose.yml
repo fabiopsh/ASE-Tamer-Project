@@ -174,7 +174,6 @@ services:
       QUARKUS_PROFILE: prod
       TAMER_AUTH_URL: https://auth:8443
       TAMER_MONSTERS_URL: https://monsters:8443
-      TAMER_ENCOUNTERS_URL: https://encounters:8443
     volumes:
       - type: volume
         source: secrets

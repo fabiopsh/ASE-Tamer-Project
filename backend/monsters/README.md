@@ -2,7 +2,7 @@
 
 Catalogo dei mostri, abilità, elementi e collezione personale per run (livelli e XP).
 
-- **Entità:** `Monsters`, `Abilities`, `Elements`, `OwnedMonsters`
+- **Entità:** `Monster` (`monsters`), `Ability` (`abilities`), `Element` (`elements`), `OwnedMonster` (`owned_monsters`), `XpGrant` (`xp_grants`)
 - **User stories:** US-06, US-09, US-10, US-11, US-12, US-13
 
 ## Dati di seed (`seed/`)

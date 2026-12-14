@@ -52,11 +52,10 @@ flowchart LR
     auth -->|"5 HTTPS + service JWT (signed locally):<br/>create profile"| players
     players & teams & enc -->|"6 HTTPS: client_credentials<br/>(client secret) -> 300 s service JWT"| auth
     players -->|"7 HTTPS + service JWT:<br/>pool, starters"| monsters
-    players -->|"7 open run"| enc
     teams -->|"8 HTTPS + service JWT: instances"| monsters
-    enc -->|"9 HTTPS + service JWT: stats, reward, xp, archive"| monsters
+    enc -->|"9 HTTPS + service JWT: wild pool, stats, reward, xp, archive"| monsters
     enc -->|"9 team snapshot, reset"| teams
-    enc -->|"9 new run"| players
+    enc -->|"9 pre-run state, new run"| players
     enc -->|"9 store record"| hist
     auth -->|"10 JDBC TLS verify-full + hostssl"| authdb
     players & monsters & teams & enc -->|"10 JDBC TLS verify-full + hostssl"| gamedb
@@ -76,9 +75,9 @@ flowchart LR
 | 4 | Gateway → business services | Same as 3; authorized at gateway via `access-policy.json`, bearer JWT forwarded untouched (`X-Auth-Subject` stripped) and verified independently in every service |
 | 5 | auth → players: `POST /internal/players` at registration | HTTPS + locally signed 300 s service JWT |
 | 6 | players, teams, encounters → auth: `POST /internal/auth/token` | HTTPS, `client_credentials` with a per-caller secret; returns a 300 s service JWT (no refresh token) |
-| 7 | players → monsters (pool, starters), players → encounters (open run) | HTTPS + service JWT |
+| 7 | players → monsters (pool, starters) | HTTPS + service JWT |
 | 8 | teams → monsters (batched owned instances) | HTTPS + service JWT |
-| 9 | encounters → monsters, teams, players, history (battle end, reset) | HTTPS + service JWT; internal writes are idempotent and retried by outbox/scheduler |
+| 9 | encounters → players (pre-run state, new run), monsters, teams, history (lazy open, battle end, reset) | HTTPS + service JWT; internal writes are idempotent and retried by outbox/scheduler |
 | 10 | Each service → its own Postgres | JDBC `sslmode=verify-full` over dedicated `<svc>-db-net` internal network; Postgres `pg_hba.conf` enforces `hostssl` and rejects plaintext TCP |
 | 11 | Repository → CI → images | GitHub Actions: policy sync, JUnit, Vitest, Bruno (component/integration/e2e/access), `check-audit-log.sh`, `security-check.sh`, Semgrep, Trivy (fs/image/config), weekly Dependabot |
 | 12 | init-secrets → secrets volume → containers | Files; each container mounts only its own subpath read-only; `ca.key` is never mounted; only caller services receive client secrets |
@@ -152,7 +151,7 @@ A draft generated from `docker-compose.yml` alone was checked against the compos
 | 6 | T | Arrow 2 | Hostile input: huge body, unknown fields, SQLi, out-of-range values | Bean Validation, `fail-on-unknown-properties`, 16 KB gateway limit → 413, parameterized queries | Bruno invalid-input requests, `TeamsResourceTest` (>50 IDs → 400), `security-check.sh` §1 & §7 (in CI `compose-smoke`) | Covered |
 | 7 | T, I | Arrows 3–10 | Network-level eavesdropping or tampering on service/DB traffic | TLS 1.2/1.3 everywhere (`proxy_ssl_verify on`, JDBC `verify-full`), Postgres `pg_hba.conf` `hostssl` rejects plaintext, dedicated `<svc>-db-net` networks (`INFRA-3`, `INFRA-4`, `INFRA-5`) | CI plain-HTTP refusal check, `security-check.sh` §9 (no `trust-all`, TLS 1.1 refused) | Partial |
 | 8 | T | Arrow 1 | Tampering with frontend JS served over plain HTTP | Bound to `127.0.0.1:8080` only (local use) | Accepted for local deployment | Gap (accepted) |
-| 9 | T | `history-db` | Silent edit or deletion of battle records | Postgres `BEFORE UPDATE OR DELETE` append-only trigger (`V2__append_only.sql`) + per-player SHA-256 hash chain + `GET /api/history/verify` (`HI-2`, US-25) | `HistoryResourceTest` (trigger rejection + tampering detection), `HashChainTest`, `services/history/public/09-get-verify-valid.bru` | Covered |
+| 9 | T | `history-db` | Silent edit, deletion, or truncation of battle records | Postgres `BEFORE UPDATE OR DELETE` (`V2__append_only.sql`) + `BEFORE TRUNCATE` (`V3__block_truncate.sql`) append-only triggers + per-player SHA-256 hash chain + `GET /api/history/verify` (`HI-2`, US-25) | `HistoryResourceTest` (trigger rejection + tampering detection), `HashChainTest`, `services/history/public/09-get-verify-valid.bru` | Covered |
 | 10 | T | TB4, AS5 | Compromised dependency or base image reaches running stack | Exact version/digest pins, Semgrep SAST, Trivy `fs`/`image`/`config` in CI, weekly Dependabot (`CI-2`, `CI-4`), scheduled weekly CI run | CI jobs `sast`, `deps`, `images`, `config`; `.github/dependabot.yml` | Covered |
 | 11 | R | `auth` | Repudiation of login, registration, refresh, logout, or service token use | JSON audit log on `audit` category (`login`, `register`, `refresh`, `refresh_reuse`, `logout`, `service_token`) with `player_id` or HMAC blind index (`SEC-3`) | `AuditLogTest`, `UsernameBlindIndexTest`, `AuditTrailTest`, `scripts/check-audit-log.sh` (CI `compose-smoke`) | Covered |
 | 12 | R | Gateway | Repudiation of API operations at the gateway | JSON `log_format audit` per request with verified `user` (`X-Auth-Subject` from `INFRA-9` adapter), `outcome`, `path`, `status`, `request_id` (`SEC-4`, `INFRA-9`) | `scripts/check-audit-log.sh` (asserts `.user == $PLAYER_ID`, in CI `compose-smoke`) | Covered |
@@ -165,7 +164,7 @@ A draft generated from `docker-compose.yml` alone was checked against the compos
 | 19 | I | AS3 | Internal or Quarkus `/q/*` endpoints exposed externally | Gateway 404 for `/internal/*`, `/q/*`, unknown paths; `internal: true` networks; `/_auth_check` marked `internal` | `e2e/15-internal-not-exposed.bru`, `security-check.sh` §4 | Covered |
 | 20 | D | Arrow 2 → auth | Login/registration/logout flood exhausts bcrypt CPU | Nginx `limit_req zone=auth` (`10r/m` burst 5) → 429 + per-account backoff | `LoginBackoffTest`, `security-check.sh` §10 | Covered |
 | 21 | D | `encounters` | Open battles exhaust memory of single `encounters` instance | One active battle per player (`409`), fixed 256-stripe lock table (no leak), 1-minute `EncounterSweepScheduler` expires idle battles >30 min (`EN-5`), `mem_limit: 512m` | `EncounterSweepSchedulerTest`, `BattleApiTest`, `services/encounters/public/14-post-battle-invalid-twice.bru` | Covered |
-| 22 | D | Gateway, `/api/*` | Logged-in script floods business APIs | Per-IP `limit_req zone=api` (`120r/m` burst 60) → 429 + 16 KB body limit + proxy timeouts | `default.conf.template`, Locust P2 benchmark (`0` failures at 56 req/s on test override) | Covered |
+| 22 | D | Gateway, `/api/*` | Logged-in script floods business APIs | Per-IP `limit_req zone=api` (`120r/m` burst 60) → 429 + 16 KB body limit + proxy timeouts | `default.conf.template`, Locust P2 benchmark (`0` failures at 62.61 req/s on test override) | Covered |
 | 23 | E | Arrow 2 → services | Request reaches business service without gateway authorization | Gateway `auth_request` fails closed (`503` on auth outage, `401`/`403` on bad token/role) + independent service `AccessPolicyFilter` (`INFRA-9`, `INFRA-10`) | `AuthorizeResourceTest`, `access/04..09-*.bru` (component & integration), `AccessPolicyTest` in all 6 services | Covered |
 | 24 | E, S | A6 | Stolen access or refresh token abused after theft | Access TTL reduced to **300 s**; rotating refresh tokens with reuse detection (revokes entire family) and server-side `POST /api/auth/logout` (`AUTH-7`, `FE-3`) | `RefreshAndLogoutTest`, `access/10..17-*.bru`, `frontend/src/session/session-refresh.test.ts` | Covered |
 | 25 | E | Arrow 2 → teams | Player builds team using foreign monsters | `TeamValidator` + `MonstersClient` ownership check | `TeamsResourceTest`, `services/teams/public/13-post-create-invalid-foreign-monster.bru`, `security-check.sh` §3 | Covered |

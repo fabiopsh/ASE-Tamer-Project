@@ -1436,6 +1436,166 @@
               }
             }
           ]
+        },
+        {
+          "name": "GET /internal/players/{{playerId}} - read pre-run state",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{serviceToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{playersUrl}}/internal/players/{{playerId}}",
+              "protocol": "",
+              "host": [
+                "{{playersUrl}}"
+              ],
+              "path": [
+                "internal",
+                "players",
+                "{{playerId}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"Pre-run state returned\", () => {",
+                  "  expect(res.getStatus()).to.equal(200);",
+                  "  expect(res.getBody().player_id).to.equal(bru.getVar(\"playerId\"));",
+                  "  expect(res.getBody().current_run_id).to.equal(bru.getVar(\"runId\"));",
+                  "  expect(res.getBody().starters_chosen).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /internal/players/{{unknownPlayerId}} - not found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{serviceToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{playersUrl}}/internal/players/{{unknownPlayerId}}",
+              "protocol": "",
+              "host": [
+                "{{playersUrl}}"
+              ],
+              "path": [
+                "internal",
+                "players",
+                "{{unknownPlayerId}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "bru.setVar(\"unknownPlayerId\", \"xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx\".replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"404 NOT_FOUND\", () => {",
+                  "  expect(res.getStatus()).to.equal(404);",
+                  "  expect(res.getBody().error).to.equal(\"NOT_FOUND\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /internal/players/{{playerId}} - wrong role",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{playerToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "description": "",
+            "url": {
+              "raw": "{{playersUrl}}/internal/players/{{playerId}}",
+              "protocol": "",
+              "host": [
+                "{{playersUrl}}"
+              ],
+              "path": [
+                "internal",
+                "players",
+                "{{playerId}}"
+              ],
+              "query": [],
+              "variable": []
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "// Tests",
+                  "test(\"403 FORBIDDEN for player token\", () => {",
+                  "  expect(res.getStatus()).to.equal(403);",
+                  "  expect(res.getBody().error).to.equal(\"FORBIDDEN\");",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ],
       "auth": {
@@ -1506,6 +1666,11 @@
     },
     {
       "key": "oldRunId",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "unknownPlayerId",
       "value": "",
       "type": "default"
     }

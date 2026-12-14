@@ -5,54 +5,97 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.security.TestSecurity;
 import io.quarkus.test.security.jwt.Claim;
 import io.quarkus.test.security.jwt.JwtSecurity;
-import io.restassured.http.ContentType;
+import it.unipi.ase.tamer.encounters.client.PlayerProfile;
+import it.unipi.ase.tamer.encounters.error.ApiException;
+import jakarta.ws.rs.ProcessingException;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** EN-1: internal run opening, encounters and runs read endpoints. */
+/** EN-1: lazy run opening (pull from players), encounters and runs read endpoints. */
 @QuarkusTest
 class RunsApiTest extends ApiTestBase {
 
     static final String OTHER = "0b9d4c1e-62f7-4d0a-8f61-5d6e9a1c2b33";
+    static final UUID OTHER_ID = UUID.fromString(OTHER);
 
-    static io.restassured.response.ValidatableResponse open(UUID runId, String playerId) {
-        return given().contentType(ContentType.JSON).body(Map.of("run_id", runId.toString(), "player_id", playerId))
-                .post("/internal/runs").then();
+    @Test
+    void openRunServiceIsIdempotentAndRejectsConflicts() {
+        UUID id = UUID.randomUUID();
+        var first = runService.open(id, OTHER_ID);
+        assertTrue(first.created());
+        assertEquals(id, first.run().runId());
+        assertEquals("active", first.run().status());
+        assertEquals(1, first.run().stage());
+
+        var repeat = runService.open(id, OTHER_ID);
+        assertFalse(repeat.created());
+        assertEquals(id, repeat.run().runId());
+
+        // a second active run for the same player
+        ApiException secondActive = assertThrows(ApiException.class,
+                () -> runService.open(UUID.randomUUID(), OTHER_ID));
+        assertEquals(409, secondActive.status());
+        assertEquals("RUN_CONFLICT", secondActive.code());
+
+        // the same run id for another player
+        ApiException foreignOwner = assertThrows(ApiException.class,
+                () -> runService.open(id, PLAYER_ID));
+        assertEquals(409, foreignOwner.status());
     }
 
     @Test
-    @TestSecurity(user = "players", roles = "service")
-    void openRunIsIdempotent() {
-        UUID id = UUID.randomUUID();
-        open(id, OTHER).statusCode(201)
-                .body("run_id", equalTo(id.toString()))
+    @TestSecurity(user = "other", roles = "player")
+    @JwtSecurity(claims = @Claim(key = "sub", value = OTHER))
+    void lazyOpenPullsPreRunStateOnceAndDoesNotReopenCompletedRun() {
+        UUID lazyRunId = UUID.randomUUID();
+
+        // Starters not yet chosen -> no run opened
+        when(players.get(OTHER_ID)).thenReturn(new PlayerProfile(OTHER_ID, lazyRunId, false));
+        given().get("/api/runs/current").then().statusCode(404).body("error", equalTo("NO_ACTIVE_RUN"));
+
+        // Starters chosen -> first request opens the run lazily
+        when(players.get(OTHER_ID)).thenReturn(new PlayerProfile(OTHER_ID, lazyRunId, true));
+        given().get("/api/runs/current").then().statusCode(200)
+                .body("run_id", equalTo(lazyRunId.toString()))
                 .body("status", equalTo("active"))
                 .body("stage", equalTo(1))
                 .body("wins_in_stage", equalTo(0))
                 .body("bosses_defeated", hasSize(0))
                 .body("boss_available", equalTo(false))
                 .body("ended_at", nullValue());
-        open(id, OTHER).statusCode(200).body("run_id", equalTo(id.toString()));
-        // a second active run for the same player
-        open(UUID.randomUUID(), OTHER).statusCode(409).body("error", equalTo("RUN_CONFLICT"));
-        // the same run id for another player
-        open(id, PLAYER).statusCode(409);
-        given().contentType(ContentType.JSON).body("{\"run_id\":\"" + id + "\"}").post("/internal/runs")
-                .then().statusCode(400).body("error", equalTo("VALIDATION_ERROR"));
+
+        // Subsequent requests hit local DB fast path (no further calls to players)
+        given().get("/api/encounters").then().statusCode(200).body("template_id", equalTo(List.of(11, 12, 13)));
+        given().get("/api/runs/current").then().statusCode(200).body("run_id", equalTo(lazyRunId.toString()));
+        verify(players, times(2)).get(OTHER_ID);
+    }
+
+    @Test
+    @TestSecurity(user = "other", roles = "player")
+    @JwtSecurity(claims = @Claim(key = "sub", value = OTHER))
+    void lazyOpenPropagates503WhenPlayersUnavailable() {
+        when(players.get(OTHER_ID)).thenThrow(new ProcessingException("players down"));
+        given().get("/api/runs/current").then().statusCode(503).body("error", equalTo("DEPENDENCY_UNAVAILABLE"));
     }
 
     @Test
     @TestSecurity(user = "ash", roles = "player")
     @JwtSecurity(claims = @Claim(key = "sub", value = PLAYER))
-    void internalWithPlayerTokenIs403() {
-        open(UUID.randomUUID(), OTHER).statusCode(403).body("error", equalTo("FORBIDDEN"));
+    void removedInternalRunsEndpointIsNotExposed() {
+        given().post("/internal/runs").then().statusCode(404);
     }
 
     @Test

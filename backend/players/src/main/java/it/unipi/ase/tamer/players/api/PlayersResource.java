@@ -81,7 +81,7 @@ public class PlayersResource {
     @POST
     @Path("/starters")
     @Consumes(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Choose three starter monsters and open the run (US-06, US-07)")
+    @Operation(summary = "Choose three starter monsters for the current run (US-06, US-07)")
     @APIResponse(responseCode = "201", description = "Starters chosen",
             content = @Content(schema = @Schema(implementation = ChosenStartersResponse.class)))
     @APIResponse(responseCode = "400", description = "INVALID_STARTERS",

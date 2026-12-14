@@ -1,0 +1,22 @@
+meta {
+  name: GET /internal/players/{{playerId}} - wrong role
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{playersUrl}}/internal/players/{{playerId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{playerToken}}
+}
+
+tests {
+  test("403 FORBIDDEN for player token", () => {
+    expect(res.getStatus()).to.equal(403);
+    expect(res.getBody().error).to.equal("FORBIDDEN");
+  });
+}

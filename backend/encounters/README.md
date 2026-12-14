@@ -5,8 +5,7 @@ The outcome of a battle is computed **only here**: the client sends actions (`at
 
 - **Entities:** `EncounterTemplate` (seed, 32 rows), `Run`, `BattleCompletion` (transactional outbox); battles in progress live in memory (`BattleRegistry`)
 - **User stories:** US-17, US-18, US-19, US-20, US-21, US-22 (and the trigger side of US-12)
-- **Plan:** [docs/plan/07-encounters.md](../../docs/plan/07-encounters.md)
-- **Calls:** `monsters` (wild pool, stats, reward, XP, archive), `teams` (team for a battle, reset), `players` (new run), `history` (record). **Called by:** `players` (`POST /internal/runs` when the starters are chosen).
+- **Domain calls:** `monsters` (wild pool, stats, reward, XP, archive), `teams` (team for a battle, reset), `players` (pre-run state for lazy run opening, new run), `history` (record). Also calls `auth` (`POST /internal/auth/token`, `client_credentials`) for service JWTs. **Called by:** none (top-level orchestrator; acyclic domain DAG).
 
 ## Endpoints
 
@@ -22,7 +21,6 @@ The outcome of a battle is computed **only here**: the client sends actions (`at
 | POST | `/api/battles` | player | `{template_id, team_id}` → `201` battle state |
 | GET | `/api/battles/current` | player | Battle in progress; none → `404` |
 | POST | `/api/battles/current/actions` | player | `{type: attack\|switch\|flee, slot?}` → state after the round; at the end `status = finished` and `result` |
-| POST | `/internal/runs` | service | `{run_id, player_id}` → run at stage 1: `201` created, `200` repeat, `409 RUN_CONFLICT` (another active run) |
 
 Errors: `409 NO_ACTIVE_RUN`, `409 BATTLE_IN_PROGRESS`, `409 RESET_PENDING`, `409 TEAM_INVALID` (from teams, or team of another run), `404 NOT_FOUND`, `400 INVALID_ACTION` (switch to the active / a KO'd member or a slot outside the team, `slot` on a non-switch, `switch` without `slot`), `400 VALIDATION_ERROR` (unknown field such as `outcome` or `hp`, bad `type`, `slot` outside 1–3), `503 DEPENDENCY_UNAVAILABLE`.
 
@@ -42,7 +40,7 @@ Battle state (`POST /api/battles`, `GET /api/battles/current`, every action):
       { "type": "attack", "side": "team", "attacker": "…", "target": "…", "damage": 9, "effectiveness": "neutral", "dodged": false, "abilities": [] },
       { "type": "switch", "side": "team", "from": 1, "to": 2 }, { "type": "auto_switch", "to": 2 },
       { "type": "knockout", "side": "team", "position": 1 }, { "type": "knockout", "side": "wild" },
-      { "type": "flee", "success": false }, { "type": "end", "outcome": "victory" } ] },
+      { "type": "flee", "success": false }, { "type": "ability", "side": "team", "ability": "…", "effect": "…", "actor": "…", "description": "…" }, { "type": "end", "outcome": "victory" } ] },
   "result": null
 }
 ```
@@ -69,10 +67,10 @@ Encounter: `{template_id, name, stage, element, is_boss, boss_monster_id (null f
 
 - **Start:** lazy recovery → active run, no battle → template available → `GET /internal/teams/{team_id}?player_id=` → seed from `SeedSource` (`SecureRandom`) → wild: boss species, or `WildSelector` over `GET /internal/monsters?element=&exclude=<8 boss ids>` → `GET /internal/monsters/{id}/stats?level=` → `active_battle_*` committed on the run → battle registered in memory.
 - **End of battle (outbox):** one transaction updates the run (victory: `wins_in_stage + 1`, boss → next stage or `won` after stage 8; defeat: `lost` + `reset_pending`), clears `active_battle_*` and inserts `battle_completions` with the reward, XP and history bodies. After commit: reward (`POST /internal/collections/{pid}/monsters`, `source boss|encounter`), XP (`POST /internal/collections/{pid}/xp` for every team member), history (`POST /internal/history`, after the reward so it holds the `owned_id`). All idempotent on `encounter_id`; a failure leaves the flag false.
-- **Run reset** (`RunResetService`, after defeat, abandon, `POST /api/runs`): pending completions of the run, `POST /internal/collections/{pid}/archive`, `POST /internal/teams/{pid}/reset`, `POST /internal/players/{pid}/new-run`, then `reset_done`. Re-runnable from the start.
-- **Lazy recovery** at the start of every run/battle request: resume `reset_pending` (mutating requests get `409 RESET_PENDING` if it still fails), retry pending completions, close as `interrupted` a battle recorded on the run but missing from memory (restart), close as `expired` a battle idle for more than `tamer.battle.idle-timeout` (30 min).
-- **Concurrency:** every mutating request of a player runs under a per-player lock; each action also takes the battle's `ReentrantLock`. `runs` has `@Version` and a unique index on the active run.
-- **4xx from a dependency** (`RemoteClientError`) is not retried and not counted by the circuit breaker; in the outbox it is logged and the step skipped (it would fail forever).
+- **Run reset** (`RunResetService`, after defeat, abandon, `POST /api/runs`): waits only for collection-affecting completions (`reward_done && xp_done`, decoupled from `history`), then runs `POST /internal/collections/{pid}/archive`, `POST /internal/teams/{pid}/reset`, `POST /internal/players/{pid}/new-run`, and marks `reset_done`. Re-runnable from the start.
+- **Lazy recovery** at the start of every run/battle request (plus 60 s `EncounterSweepScheduler`): resume `reset_pending` (mutating requests get `409 RESET_PENDING` if it still fails), retry pending completions, close as `interrupted` a battle recorded on the run but missing from memory (restart), close as `expired` a battle idle for more than `tamer.battle.idle-timeout` (30 min).
+- **Concurrency:** every mutating request of a player runs under a per-player striped lock (`BattleRegistry`, 256 stripes); each action also takes the battle's `ReentrantLock`. `runs` has `@Version` and a unique index on the active run.
+- **4xx from a dependency** (`RemoteClientError`) is not retried immediately by MicroProfile Fault Tolerance and is not counted by the circuit breaker; in the outbox and run-reset saga it is logged and the step remains pending for lazy/scheduled recovery until resolved.
 
 Seed: [`seed/encounter_templates.json`](seed/encounter_templates.json) (copied into the classpath by the `copy-seed` execution of the pom, loaded by the Java migration `db/migration/V2__seed_templates`).
 

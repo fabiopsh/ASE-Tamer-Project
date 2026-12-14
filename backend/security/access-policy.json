@@ -14,6 +14,7 @@
     { "service": "players", "method": "GET", "path": "/api/players/me/starters", "access": "roles", "roles": ["player"] },
     { "service": "players", "method": "POST", "path": "/api/players/me/starters", "access": "roles", "roles": ["player"] },
     { "service": "players", "method": "POST", "path": "/internal/players", "access": "roles", "roles": ["service"] },
+    { "service": "players", "method": "GET", "path": "/internal/players/{pid}", "access": "roles", "roles": ["service"] },
     { "service": "players", "method": "POST", "path": "/internal/players/{pid}/new-run", "access": "roles", "roles": ["service"] },
 
     { "service": "monsters", "method": "GET", "path": "/api/monsters", "access": "roles", "roles": ["player"] },
@@ -53,7 +54,6 @@
     { "service": "encounters", "method": "POST", "path": "/api/battles", "access": "roles", "roles": ["player"] },
     { "service": "encounters", "method": "GET", "path": "/api/battles/current", "access": "roles", "roles": ["player"] },
     { "service": "encounters", "method": "POST", "path": "/api/battles/current/actions", "access": "roles", "roles": ["player"] },
-    { "service": "encounters", "method": "POST", "path": "/internal/runs", "access": "roles", "roles": ["service"] },
 
     { "service": "history", "method": "GET", "path": "/api/history", "access": "roles", "roles": ["player"] },
     { "service": "history", "method": "GET", "path": "/api/history/verify", "access": "roles", "roles": ["player"] },

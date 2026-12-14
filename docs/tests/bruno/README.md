@@ -24,21 +24,23 @@ npm run export                      # re-export ../json/ (11 Postman v2.1 files)
 
 The runs need a fresh-enough stack, not an empty one: every folder registers its own random users.
 
-| Run | Environment | Folders | Request definitions | Verified executions/tests (12/12/2026) |
+| Run | Environment | Folders | Current request definitions | Attested pre-refactor executions (12/12/2026) |
 |---|---|---|---:|---:|
-| component | `component` (`authUrl=https://localhost:9001`, …) | `services/**` | 202 | **205 / 205** |
+| component | `component` (`authUrl=https://localhost:9001`, …) | `services/**` | 196 | **205 / 205** (202 defs) |
 | integration | `integration` (every `*Url=https://localhost:8443`) | `services/<svc>/00-setup` + `services/<svc>/public` | 126 | **129 / 129** |
 | e2e | `integration` | `e2e/` | 30 | **73 / 73** |
 | access:component | `component` | `access/` | 17 | **17 / 17** |
 | access:integration | `integration` | `access/` | 17 | **17 / 17** |
-| **Total (the five runs in `npm test`)** | — | all suites | **392** | **441 / 441** |
+| **Total (the five runs in `npm test`)** | — | all suites | **386** | **441 / 441** (392 defs) |
 
-The ordinary suites contain 249 distinct request files, each with one `test(...)` block. The
-separate won-run fixture suite adds 18 requests (267 distinct request files in total) and is
+The ordinary suites currently contain 243 distinct request files (386 request definitions across
+the five `npm test` runs after replacing `services/encounters/internal/` [9 files] with
+`services/players/internal/07..09` [3 files] for acyclic lazy run opening), each with one `test(...)` block. The
+separate won-run fixture suite adds 18 requests (261 distinct request files in total) and is
 not included in `npm test`. Public requests run in
 both component and integration, and access requests run in both environments. Executed requests
 and test blocks include loop repetitions (team fill, flee and E2E battles), so their totals vary
-between runs; the verified totals above are an observation, not a fixed expected count.
+between runs; the verified totals above are a pre-refactor observation, not a fixed expected count.
 Each suite exited 0. No request or test failed.
 
 This table records the latest ordinary-suite regression run via
@@ -127,6 +129,7 @@ the battle ends (< 50 rounds), e2e runs both a controlled **victory** scenario (
 | players | `GET /api/players/me/starters` | 03 | 04 no token |
 | players | `POST /api/players/me/starters` | 08 | 05 duplicate, 06 two starters, 07 outside pool, 09 second choice |
 | players | `POST /internal/players` | internal 01 (idempotent) | internal 02 player token |
+| players | `GET /internal/players/{pid}` | internal 07 (pre-run state) | internal 08 unknown UUID (404), internal 09 player token (403) |
 | players | `POST /internal/players/{pid}/new-run` | internal 03, 04 retried | internal 05 player token |
 | monsters | `GET /api/monsters` | 01 | 02 bad filter, `access/05` alg:none |
 | monsters | `GET /api/monsters/{id}` | 03 | 04 unknown id |
@@ -162,7 +165,6 @@ the battle ends (< 50 rounds), e2e runs both a controlled **victory** scenario (
 | encounters | `POST /api/battles/current/actions` | 18 attack | 10 no battle, 16 unknown field, 17 switch to active |
 | encounters | `POST /api/runs/current/abandon` | 19 | 21 no run |
 | encounters | `POST /api/runs` (new run) | `component-fixtures/won-run/01-reset/05` (202, coherent terminal fixture), `02-idempotency/01` (replay before starter choice) | 23 run not won (409 `NEW_RUN_NOT_ALLOWED`) |
-| encounters | `POST /internal/runs` | internal 01 (idempotent) | internal 02 second active, 03 missing field, 04 player token |
 | history | `GET /api/history` | 01, 03 outcome filter | 02 no token, 04 bad outcome, 05 bad size, `access/08` garbage token |
 | history | `GET /api/history/{id}` | 06 | 07 unknown, 08 no token, internal 11 foreign |
 | history | `GET /api/history/verify` | 09 | 10 no token |

@@ -1,0 +1,24 @@
+meta {
+  name: GET /internal/players/{{playerId}} - read pre-run state
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{playersUrl}}/internal/players/{{playerId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{serviceToken}}
+}
+
+tests {
+  test("Pre-run state returned", () => {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().player_id).to.equal(bru.getVar("playerId"));
+    expect(res.getBody().current_run_id).to.equal(bru.getVar("runId"));
+    expect(res.getBody().starters_chosen).to.equal(false);
+  });
+}

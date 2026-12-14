@@ -1,7 +1,7 @@
 # Backend
 
-Maven aggregator with one Quarkus module per service. There is no shared module (decision A9).
-Conventions: [docs/plan/01-conventions.md](../docs/plan/01-conventions.md).
+Maven aggregator with one Quarkus module per service. There is no shared Maven library module (decision P-24).
+Architecture & conventions: [engineering/architecture-decisions.md](../engineering/architecture-decisions.md).
 
 | Module | Dev port (`quarkus:dev`) | Container |
 |---|---|---|
@@ -33,6 +33,7 @@ Every service contains the same cross-cutting classes. The reference copy is in 
 | Class | Services | Purpose |
 |---|---|---|
 | `error/ApiException`, `ErrorCodes`, `ErrorResponse`, `ErrorDetail`, `ExceptionMappers` | all | common error format `{error, message, details}` |
+| `security/AccessPolicy`, `AccessPolicyFilter`, `AccessRule`, `PolicyLoader` | all | canonical 52-rule policy enforcement (`backend/security/access-policy.json`, verified verbatim by `scripts/check-policy-sync.sh`) |
 | `security/CurrentPlayer` | all | `player_id` from the JWT `sub` |
 | `security/RequestIdFilter` | all | `X-Request-Id` in logs and responses |
 | `security/ServiceTokenProvider`, `ServiceTokenFilter`, `client/AuthClient`, `client/TokenResponse` | players, teams, encounters (services that call others) | service token (client credentials), added to internal REST clients |
