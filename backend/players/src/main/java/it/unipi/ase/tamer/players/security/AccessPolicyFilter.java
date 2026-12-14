@@ -7,6 +7,8 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.Priorities;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import java.util.Optional;
+import java.util.Set;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.jboss.resteasy.reactive.server.ServerRequestFilter;
 
 /**
@@ -15,6 +17,11 @@ import org.jboss.resteasy.reactive.server.ServerRequestFilter;
  * Reference implementation: copied verbatim (apart from the package) into every service.
  */
 public class AccessPolicyFilter {
+
+    private static final String ROLE_PLAYER = "player";
+    private static final String ROLE_SERVICE = "service";
+    private static final String AUDIENCE_API = "tamer-api";
+    private static final String AUDIENCE_INTERNAL = "tamer-internal";
 
     @Inject
     AccessPolicy policy;
@@ -51,5 +58,26 @@ public class AccessPolicyFilter {
         if (!rule.allowsAnyRole(identity.getRoles())) {
             throw new ForbiddenException("Insufficient role for operation.");
         }
+        // Per-route audience binding (defense in depth alongside gateway AuthorizeResource).
+        // Real bearer JWTs carry a non-null rawToken; @TestSecurity/@JwtSecurity mocks without
+        // an explicit aud claim leave rawToken null.
+        if (identity.getPrincipal() instanceof JsonWebToken jwt && jwt.getRawToken() != null) {
+            if (!audienceMatches(rule, jwt.getAudience())) {
+                throw new ForbiddenException("Token audience not permitted for operation.");
+            }
+        }
+    }
+
+    static boolean audienceMatches(AccessPolicy.CompiledRule rule, Set<String> audience) {
+        if (audience == null || audience.isEmpty()) {
+            return false;
+        }
+        if (rule.roles().contains(ROLE_PLAYER) && audience.contains(AUDIENCE_API)) {
+            return true;
+        }
+        if (rule.roles().contains(ROLE_SERVICE) && audience.contains(AUDIENCE_INTERNAL)) {
+            return true;
+        }
+        return false;
     }
 }

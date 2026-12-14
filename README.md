@@ -78,7 +78,7 @@ docker ps --filter name=tamer-frontend
 # Export the generated local CA and verify the gateway over HTTPS
 scripts/export-ca.sh
 curl --cacert tamer-ca.crt https://localhost:8443/health
-# Expected: {"status":"ok"}
+# Expected: {"status":"UP"}
 ```
 
 To play in a browser:

@@ -8,6 +8,8 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,6 +22,7 @@ import io.quarkus.test.security.jwt.JwtSecurity;
 import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import it.unipi.ase.tamer.history.api.dto.EncounterRecordRequest;
+import it.unipi.ase.tamer.history.api.dto.VerifyHistoryResponse;
 import it.unipi.ase.tamer.history.domain.EncounterRecord;
 import it.unipi.ase.tamer.history.service.HashChain;
 import it.unipi.ase.tamer.history.service.HistoryService;
@@ -59,8 +62,17 @@ class HistoryResourceTest {
 
     @BeforeEach
     void cleanTable() {
-        QuarkusTransaction.requiringNew().run(() -> EncounterRecord.getEntityManager()
-                .createNativeQuery("TRUNCATE TABLE encounter_records, chain_heads").executeUpdate());
+        QuarkusTransaction.requiringNew().run(() -> {
+            var em = EncounterRecord.getEntityManager();
+            em.createNativeQuery("ALTER TABLE encounter_records DISABLE TRIGGER trg_encounter_records_no_truncate")
+                    .executeUpdate();
+            try {
+                em.createNativeQuery("TRUNCATE TABLE encounter_records, chain_heads").executeUpdate();
+            } finally {
+                em.createNativeQuery("ALTER TABLE encounter_records ENABLE TRIGGER trg_encounter_records_no_truncate")
+                        .executeUpdate();
+            }
+        });
     }
 
     // ---------- helpers ----------
@@ -450,6 +462,53 @@ class HistoryResourceTest {
                         .setParameter("id", encounterId)
                         .executeUpdate()));
         assertTrue(causeMessageContains(deleteErr, "append-only"), "expected append-only error, got: " + deleteErr);
+
+        Throwable truncateErr = assertThrows(RuntimeException.class, () -> QuarkusTransaction.requiringNew().run(() ->
+                EncounterRecord.getEntityManager()
+                        .createNativeQuery("TRUNCATE TABLE encounter_records")
+                        .executeUpdate()));
+        assertTrue(causeMessageContains(truncateErr, "append-only"), "expected append-only error, got: " + truncateErr);
+        assertEquals(1, rows());
+    }
+
+    @Test
+    @TestSecurity(user = "ash", roles = {"player", "service"})
+    @JwtSecurity(claims = @Claim(key = "sub", value = PLAYER_A))
+    void verifyWorksAcrossMultipleBatchesAndDetectsTamperingInLaterBatch() {
+        List<String> ids = new ArrayList<>();
+        for (int i = 1; i <= 5; i++) {
+            String encounterId = id();
+            ids.add(encounterId);
+            post(record(encounterId, PLAYER_A, RUN_1, "victory", i)).statusCode(201);
+        }
+
+        UUID playerUuid = UUID.fromString(PLAYER_A);
+        VerifyHistoryResponse ok = historyService.verify(playerUuid, 2);
+        assertTrue(ok.valid());
+        assertEquals(5, ok.records());
+        assertNull(ok.firstInvalid());
+        assertNull(ok.firstBrokenSeq());
+
+        String id4 = ids.get(3);
+        QuarkusTransaction.requiringNew().run(() -> {
+            var em = EncounterRecord.getEntityManager();
+            em.createNativeQuery("ALTER TABLE encounter_records DISABLE TRIGGER trg_encounter_records_append_only")
+                    .executeUpdate();
+            try {
+                em.createNativeQuery("UPDATE encounter_records SET xp_gained = 9999 WHERE encounter_id = CAST(:id AS uuid)")
+                        .setParameter("id", id4)
+                        .executeUpdate();
+            } finally {
+                em.createNativeQuery("ALTER TABLE encounter_records ENABLE TRIGGER trg_encounter_records_append_only")
+                        .executeUpdate();
+            }
+        });
+
+        VerifyHistoryResponse broken = historyService.verify(playerUuid, 2);
+        assertFalse(broken.valid());
+        assertEquals(5, broken.records());
+        assertEquals(UUID.fromString(id4), broken.firstInvalid());
+        assertEquals(4L, broken.firstBrokenSeq());
     }
 
     @Test
