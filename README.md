@@ -9,7 +9,7 @@ Advanced Software Engineering (Lab), University of Pisa, A.Y. 2026/27.
 
 | Name | Surname | Email | Role |
 |---|---|---|---|
-| Giacomo | Cesaretti | `giacomocesaretti03@gmail.com` | Full-stack |
+| Giacomo | Cesaretti | `g.cesaretti1@studenti.unipi.it` | Full-stack |
 | Federico | Lombardi | `f.lombardi26@studenti.unipi.it` | Full-stack |
 | Fabio | Piscitelli | `f.piscitelli4@studenti.unipi.it` | Full-stack |
 | Francesco | Polperio | `f.polperio@studenti.unipi.it` | Full-stack |
