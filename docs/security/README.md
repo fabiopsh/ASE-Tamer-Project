@@ -8,22 +8,22 @@ Automated security gates run on every push and pull request in [`.github/workflo
 
 ---
 
-## Attested CI Baseline (02/12/2026 — GitHub Actions Run `46863746014`, commit `ca75fa1`)
+## Attested CI Baseline (14/12/2026 — GitHub Actions Run `49318674495`, commit `0d46e64`)
 
-All 8 CI jobs passed on branch `main` in run `46863746014` (commit `ca75fa1`, captured in `engineering/report-source/figures/ci-security-overview.png`), immediately following run `46861951783` (commit `50c45b4`, same day, which verified the Nginx `1.31.7` upgrade and empty `.trivyignore`) after adding the 7-day Dependabot cooldown and unifying deliverables. Values below reflect what each scanner and suite reported on that attested run rather than an absolute guarantee of zero vulnerabilities:
+All 8 CI jobs passed on branch `main` in run `49318674495` (commit `0d46e64`, 14/12/2026), confirming the earlier `02/12/2026` baseline (`46863746014`, commit `ca75fa1`, captured in `engineering/report-source/figures/ci-security-overview.png`) after adding downstream-4xx recovery tests, per-route `aud` enforcement in `AccessPolicyFilter`, the `history` `BEFORE TRUNCATE` trigger and paginated chain verification, and CI anti-flake hardening. Values below reflect what each scanner and suite reported on run `49318674495` rather than an absolute guarantee of zero vulnerabilities:
 
-| Job | Tool / Command | Attested Result (run `46863746014`) |
+| Job | Tool / Command | Attested Result (run `49318674495`) |
 |---|---|---|
-| `SAST (Semgrep)` | `semgrep/semgrep:1.182.0` (`p/java`, `p/typescript`, `p/react`, `p/dockerfile`, `p/secrets`, `p/owasp-top-ten`) | **0 findings** reported (0 ERROR, 0 WARNING; 367 rules / 497 files; 3 documented inline false-positive suppressions) |
+| `SAST (Semgrep)` | `semgrep/semgrep:1.182.0` (`p/java`, `p/typescript`, `p/react`, `p/dockerfile`, `p/secrets`, `p/owasp-top-ten`) | **0 findings** reported (0 ERROR, 0 WARNING; 367 rules / 499 files; 3 documented inline false-positive suppressions) |
 | `Dependencies (Trivy fs)` | `aquasec/trivy:0.76.0 fs --offline-scan --severity CRITICAL,HIGH --ignore-unfixed` | **0 fixable CRITICAL, 0 HIGH** detected |
 | `Images (Trivy image)` | `aquasec/trivy:0.76.0 image --severity CRITICAL,HIGH --ignore-unfixed` across all 15 built images | **0 fixable CRITICAL, 0 HIGH** detected (0 exceptions) |
 | `Misconfigurations (Trivy config)` | `aquasec/trivy:0.76.0 config --severity CRITICAL,HIGH .` | **0 CRITICAL, 0 HIGH** detected |
 | `Workflow copy & policy sync` | `diff -u .github/workflows/ci.yml docs/ci/ci.yml` + `scripts/check-policy-sync.sh` | **52 rules verified** |
-| `Backend build and tests` | `mvn -B -f backend/pom.xml verify` | **276 / 276 JUnit** |
+| `Backend build and tests` | `mvn -B -s backend/maven-settings.xml -f backend/pom.xml verify` | **286 / 286 JUnit** |
 | `Frontend lint, tests and build` | `tsc -b`, `eslint .`, `vitest run`, `vite build` | **16 / 16 Vitest**, 0 prod `npm audit` vulns |
-| `Compose smoke, API & security` | Bruno (`component`, `integration`, `e2e`, `access`), `check-audit-log.sh`, `security-check.sh` | **416 / 416 Bruno**, **18 / 18 audit**, **47 / 47 self-attack** |
+| `Compose smoke, API & security` | Bruno (`component`, `integration`, `e2e`, `access`), `check-audit-log.sh`, `security-check.sh` | **431 / 431 Bruno** (392 defs), **18 / 18 audit**, **47 / 47 self-attack** |
 
-The counts above record that attested `02/12/2026` CI baseline (`46863746014`). Subsequent `main` merges (`3c1f206`, `da68be5`) added downstream-4xx recovery tests ([`docs/tests/4xx/FIX-VERIFICATION.md`](../tests/4xx/FIX-VERIFICATION.md)) and extra Bruno coverage; current Bruno request definitions and local verification totals, which include variable loop repetitions, are in the [Bruno README](../tests/bruno/README.md).
+Executed Bruno totals include variable battle-turn loop repetitions (431 on CI run `49318674495`; 441 in the local full-regression verification in [Bruno README](../tests/bruno/README.md), plus downstream-4xx recovery evidence in [`docs/tests/4xx/FIX-VERIFICATION.md`](../tests/4xx/FIX-VERIFICATION.md)).
 
 ---
 

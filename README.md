@@ -178,7 +178,7 @@ npm run test:component:won-run            # separate NEW isolated stack: 18 requ
 # Policy verbatim sync check (expected: 52 unambiguous rules, 4 synced classes)
 scripts/check-policy-sync.sh
 
-# Backend JUnit / @QuarkusTest via Quarkus Dev Services Postgres (expected: 276/276 passed)
+# Backend JUnit / @QuarkusTest via Quarkus Dev Services Postgres (expected: 286/286 passed)
 mvn -B -f backend/pom.xml verify
 
 # Frontend static checks, Vitest, production build, dependency audit (expected: 16/16 passed, 0 errors/vulns)
