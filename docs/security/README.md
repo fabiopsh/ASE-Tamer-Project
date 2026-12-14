@@ -10,7 +10,7 @@ Automated security gates run on every push and pull request in [`.github/workflo
 
 ## Attested CI Baseline (14/12/2026 — GitHub Actions Run `49318674495`, commit `0d46e64`)
 
-All 8 CI jobs passed on branch `main` in run `49318674495` (commit `0d46e64`, 14/12/2026), confirming the earlier `02/12/2026` baseline (`46863746014`, commit `ca75fa1`, captured in `engineering/report-source/figures/ci-security-overview.png`) after adding downstream-4xx recovery tests, per-route `aud` enforcement in `AccessPolicyFilter`, the `history` `BEFORE TRUNCATE` trigger and paginated chain verification, and CI anti-flake hardening. Values below reflect what each scanner and suite reported on run `49318674495` rather than an absolute guarantee of zero vulnerabilities:
+All 8 CI jobs passed on branch `main` in run `49318674495` (commit `0d46e64`, 14/12/2026), confirming the earlier `02/12/2026` baseline (`46863746014`, commit `ca75fa1`, captured in `engineering/report-source/figures/ci-security-overview.png`) after adding downstream-4xx recovery unit tests (`EncounterSweepSchedulerTest`; complemented by the standalone E2E fault-injection suite in [`docs/tests/4xx/`](../tests/4xx/)), per-route `aud` enforcement in `AccessPolicyFilter`, the `history` `BEFORE TRUNCATE` trigger and paginated chain verification, and CI anti-flake hardening. Values below reflect what each scanner and suite reported on run `49318674495` rather than an absolute guarantee of zero vulnerabilities:
 
 | Job | Tool / Command | Attested Result (run `49318674495`) |
 |---|---|---|
@@ -23,7 +23,7 @@ All 8 CI jobs passed on branch `main` in run `49318674495` (commit `0d46e64`, 14
 | `Frontend lint, tests and build` | `tsc -b`, `eslint .`, `vitest run`, `vite build` | **16 / 16 Vitest**, 0 prod `npm audit` vulns |
 | `Compose smoke, API & security` | Bruno (`component`, `integration`, `e2e`, `access`), `check-audit-log.sh`, `security-check.sh` | **431 / 431 Bruno** (392 defs), **18 / 18 audit**, **47 / 47 self-attack** |
 
-Executed Bruno totals include variable battle-turn loop repetitions (431 on CI run `49318674495`; 441 in the local full-regression verification in [Bruno README](../tests/bruno/README.md), plus downstream-4xx recovery evidence in [`docs/tests/4xx/FIX-VERIFICATION.md`](../tests/4xx/FIX-VERIFICATION.md)).
+Executed Bruno totals include variable battle-turn loop repetitions (431 on CI run `49318674495`; 441 in the local full-regression verification in [Bruno README](../tests/bruno/README.md), plus standalone downstream-4xx recovery evidence in [`docs/tests/4xx/FIX-VERIFICATION.md`](../tests/4xx/FIX-VERIFICATION.md)). On branch `feature/cyclic-dependency` (`25f1b8c`), removing the `players <-> encounters` cycle increased backend JUnit tests to **288** (`encounters`: 105) and streamlined Bruno to **386** ordinary definitions (`196` component, replacing `encounters/internal/` with `players/internal/07..09`, plus `18` opt-in `won-run` requests); the table above retains the attested `main` CI run `49318674495` until the post-merge CI run completes.
 
 ---
 

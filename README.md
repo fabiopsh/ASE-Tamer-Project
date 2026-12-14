@@ -161,14 +161,14 @@ scripts/test-env.sh                      # writes gitignored .test-secrets/ca.cr
 
 cd docs/tests/bruno
 npm ci                                   # installs pinned Bruno CLI 4.3.0
-npm run test:component                   # all 6 services directly (9001..9006), public + internal: 202 request definitions
+npm run test:component                   # all 6 services directly (9001..9006), public + internal: 196 request definitions
 npm run test:integration                 # public endpoints via gateway (8443): 126 request definitions
 npm run test:e2e                         # gateway end-to-end: victory + XP + controlled defeat/reset: 30 request definitions
 npm run test:access                      # access-security & refresh/logout matrix (component + gateway) -> 34/34
 npm run test:component:won-run            # separate NEW isolated stack: 18 requests, won-run terminal fixture
 ```
 
-- `npm test` executes all five ordinary runs sequentially (392 request definitions across the runs; loop repetitions add executions). The opt-in won-run scenario adds 18 requests and tests reset after a victory simulated by a coherent terminal fixture, not progression through the 24 battles. Add `-- --regressions` to its command to also run all five ordinary suites on its new stack. See the [Bruno README](docs/tests/bruno/README.md) for isolation and observed results.
+- `npm test` executes all five ordinary runs sequentially (386 request definitions across the runs; loop repetitions add executions). The opt-in won-run scenario adds 18 requests and tests reset after a victory simulated by a coherent terminal fixture, not progression through the 24 battles. Add `-- --regressions` to its command to also run all five ordinary suites on its new stack. See the [Bruno README](docs/tests/bruno/README.md) for isolation and observed results.
 - `npm run export` regenerates the 11 Bruno/Postman-compatible JSON files in [`docs/tests/json/`](docs/tests/json/).
 - **Environments:** `component` targets `https://localhost:9001–9006`; `integration` targets `https://localhost:8443` for every service. Both verify TLS against `.test-secrets/ca.crt`.
 
@@ -178,7 +178,7 @@ npm run test:component:won-run            # separate NEW isolated stack: 18 requ
 # Policy verbatim sync check (expected: 52 unambiguous rules, 4 synced classes)
 scripts/check-policy-sync.sh
 
-# Backend JUnit / @QuarkusTest via Quarkus Dev Services Postgres (expected: 286/286 passed)
+# Backend JUnit / @QuarkusTest via Quarkus Dev Services Postgres (expected: 288/288 passed)
 mvn -B -f backend/pom.xml verify
 
 # Frontend static checks, Vitest, production build, dependency audit (expected: 16/16 passed, 0 errors/vulns)

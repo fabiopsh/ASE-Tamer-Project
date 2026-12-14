@@ -173,7 +173,7 @@ Test references:
 
 ## US-17 — Browse encounters
 
-**Dependencies:** US-06 (a run is opened when the starters are chosen) · **Service:** encounters · **Phase:** P1
+**Dependencies:** US-06 (a run is opened lazily when encounters reads players' starter-chosen state) · **Service:** encounters · **Phase:** P1
 
 | # | Criterion | Tests |
 |---|---|---|
@@ -181,7 +181,7 @@ Test references:
 | 2 | **Given** two wins in the current stage, **when** I list the encounters, **then** the stage boss is also available; before that, opening the boss template gives 404. | `RunRulesTest#bossUnlocksAfterTwoWins`, `RunsApiTest#encountersOfStageOne`; Bruno `services/encounters/public/08-get-encounter-boss-locked` |
 | 3 | **Given** I beat the boss of a stage, **when** I list the encounters, **then** the normal templates of the next stage are added, those of the cleared stages stay playable, and the beaten boss is not offered again. | `RunRulesTest#afterTheBossTheNextStageOpensAndClearedStagesStayPlayable`, `#bossAlreadyBeatenIsNotOfferedAgain`, `BattleApiTest#bossVictoryMovesToTheNextStage` |
 | 4 | **Given** no active run, **when** I list the encounters, **then** I receive `409 NO_ACTIVE_RUN`; my runs and run details are visible only to me (another player's run gives 404). | `RunsApiTest#withoutActiveRun`, `#runsAreScopedAndPaginated`; Bruno `services/encounters/public/05-get-run-detail-missing` |
-| 5 | **Given** players opens my run after the starters, **when** the call is retried, **then** the same run is returned (`200`) and a second active run is refused (`409`). | `RunsApiTest#openRunIsIdempotent`; Bruno `services/encounters/internal/01-post-open-run-idempotent`, `02-post-open-run-invalid-second-active` |
+| 5 | **Given** I chose my starters in `players`, **when** I first access `encounters` (or repeat access), **then** `encounters` lazily opens my run once via `GET /internal/players/{pid}`, never reopens a completed run, propagates `503` if `players` is unavailable, and rejects conflicting active runs (`409`). | `RunsApiTest#lazyOpenPullsPreRunStateOnceAndDoesNotReopenCompletedRun`, `#openRunServiceIsIdempotentAndRejectsConflicts`, `#lazyOpenPropagates503WhenPlayersUnavailable`; Bruno `services/players/internal/07-get-player-state`, `08-get-player-not-found`, `09-get-player-wrong-role` |
 
 ## US-18 — Start an encounter
 

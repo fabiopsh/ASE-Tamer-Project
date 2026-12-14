@@ -24,21 +24,23 @@ npm run export                      # re-export ../json/ (11 Postman v2.1 files)
 
 The runs need a fresh-enough stack, not an empty one: every folder registers its own random users.
 
-| Run | Environment | Folders | Request definitions | Verified executions/tests (12/12/2026) |
+| Run | Environment | Folders | Current request definitions | Attested pre-refactor executions (12/12/2026) |
 |---|---|---|---:|---:|
-| component | `component` (`authUrl=https://localhost:9001`, …) | `services/**` | 202 | **205 / 205** |
+| component | `component` (`authUrl=https://localhost:9001`, …) | `services/**` | 196 | **205 / 205** (202 defs) |
 | integration | `integration` (every `*Url=https://localhost:8443`) | `services/<svc>/00-setup` + `services/<svc>/public` | 126 | **129 / 129** |
 | e2e | `integration` | `e2e/` | 30 | **73 / 73** |
 | access:component | `component` | `access/` | 17 | **17 / 17** |
 | access:integration | `integration` | `access/` | 17 | **17 / 17** |
-| **Total (the five runs in `npm test`)** | — | all suites | **392** | **441 / 441** |
+| **Total (the five runs in `npm test`)** | — | all suites | **386** | **441 / 441** (392 defs) |
 
-The ordinary suites contain 249 distinct request files, each with one `test(...)` block. The
-separate won-run fixture suite adds 18 requests (267 distinct request files in total) and is
+The ordinary suites currently contain 243 distinct request files (386 request definitions across
+the five `npm test` runs after replacing `services/encounters/internal/` [9 files] with
+`services/players/internal/07..09` [3 files] for acyclic lazy run opening), each with one `test(...)` block. The
+separate won-run fixture suite adds 18 requests (261 distinct request files in total) and is
 not included in `npm test`. Public requests run in
 both component and integration, and access requests run in both environments. Executed requests
 and test blocks include loop repetitions (team fill, flee and E2E battles), so their totals vary
-between runs; the verified totals above are an observation, not a fixed expected count.
+between runs; the verified totals above are a pre-refactor observation, not a fixed expected count.
 Each suite exited 0. No request or test failed.
 
 This table records the latest ordinary-suite regression run via
