@@ -38,7 +38,12 @@ jobs:
           java-version: "21"
           cache: maven
       # Quarkus Dev Services start a throw-away PostgreSQL with the runner's Docker
-      - run: mvn -B -f backend/pom.xml verify
+      - run: >-
+          mvn -B -f backend/pom.xml
+          -Daether.remoteRepositoryFilter.prefixes=false
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          verify
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -162,8 +167,15 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+          # Read-only so only the backend job (which runs full verify + plugins) writes the shared .m2 cache
+          cache-read-only: true
       - name: Resolve Maven dependencies
-        run: mvn -B -q -f backend/pom.xml dependency:resolve
+        run: >-
+          mvn -B -q -f backend/pom.xml
+          -Daether.remoteRepositoryFilter.prefixes=false
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          dependency:resolve
       - name: Trivy filesystem scan
         run: |
           docker run --rm -v "$HOME/.cache/trivy:/root/.cache/trivy" -v "$HOME/.m2:/root/.m2:ro" \

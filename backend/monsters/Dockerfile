@@ -15,7 +15,7 @@ COPY history/pom.xml history/
 COPY security security
 COPY monsters/src monsters/src
 COPY monsters/seed monsters/seed
-RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -q -pl monsters -am package -DskipTests
+RUN --mount=type=cache,target=/root/.m2,sharing=locked mvn -B -q -Daether.remoteRepositoryFilter.prefixes=false -Daether.connector.http.retryHandler.count=8 -Daether.connector.http.retryHandler.intervalMax=30000 -pl monsters -am package -DskipTests
 
 # ---- runtime stage: non-root (requirements §6) ----
 FROM registry.access.redhat.com/ubi9/openjdk-21-runtime:1.24
