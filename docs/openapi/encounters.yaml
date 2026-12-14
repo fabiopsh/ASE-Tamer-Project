@@ -4,7 +4,6 @@ tags:
 - name: battles
 - name: encounters
 - name: runs
-- name: runs-internal
 components:
   schemas:
     AbilityView:
@@ -161,16 +160,6 @@ components:
       properties:
         status:
           type: string
-    OpenRunRequest:
-      type: object
-      required:
-      - run_id
-      - player_id
-      properties:
-        run_id:
-          $ref: "#/components/schemas/UUID"
-        player_id:
-          $ref: "#/components/schemas/UUID"
     PageResponseRunResponse:
       type: object
       properties:
@@ -632,37 +621,6 @@ paths:
       security:
       - bearerAuth:
         - player
-  /internal/runs:
-    post:
-      summary: Open a run at stage 1; idempotent on run_id
-      operationId: RunsInternalResource_open
-      tags:
-      - runs-internal
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/OpenRunRequest"
-        required: true
-      responses:
-        "201":
-          description: Run created
-        "200":
-          description: Run already existed (retry)
-          content:
-            application/json:
-              schema: {}
-        "409":
-          description: "RUN_CONFLICT: another active run, or run of another player"
-        "401":
-          description: Not Authorized
-        "403":
-          description: Not Allowed
-        "400":
-          description: Bad Request
-      security:
-      - bearerAuth:
-        - service
 info:
   title: Monster Tamers - encounters
   version: 0.1.0
@@ -670,7 +628,7 @@ info:
     \ a player token, internal endpoints (/internal/*) a service token; both are Bearer\
     \ JWTs from the auth service. Errors use {error, message, details}."
 servers:
-- url: https://localhost:8443
+- url: http://localhost:8080
   description: Auto generated value
-- url: https://0.0.0.0:8443
+- url: http://0.0.0.0:8080
   description: Auto generated value

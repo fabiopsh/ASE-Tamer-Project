@@ -6,7 +6,7 @@ The outcome of a battle is computed **only here**: the client sends actions (`at
 - **Entities:** `EncounterTemplate` (seed, 32 rows), `Run`, `BattleCompletion` (transactional outbox); battles in progress live in memory (`BattleRegistry`)
 - **User stories:** US-17, US-18, US-19, US-20, US-21, US-22 (and the trigger side of US-12)
 - **Plan:** [docs/plan/07-encounters.md](../../docs/plan/07-encounters.md)
-- **Calls:** `monsters` (wild pool, stats, reward, XP, archive), `teams` (team for a battle, reset), `players` (new run), `history` (record). **Called by:** `players` (`POST /internal/runs` when the starters are chosen).
+- **Calls:** `monsters` (wild pool, stats, reward, XP, archive), `teams` (team for a battle, reset), `players` (pre-run state for lazy run opening, new run), `history` (record). **Called by:** none (top-level orchestrator; strict acyclic DAG).
 
 ## Endpoints
 
@@ -22,7 +22,6 @@ The outcome of a battle is computed **only here**: the client sends actions (`at
 | POST | `/api/battles` | player | `{template_id, team_id}` → `201` battle state |
 | GET | `/api/battles/current` | player | Battle in progress; none → `404` |
 | POST | `/api/battles/current/actions` | player | `{type: attack\|switch\|flee, slot?}` → state after the round; at the end `status = finished` and `result` |
-| POST | `/internal/runs` | service | `{run_id, player_id}` → run at stage 1: `201` created, `200` repeat, `409 RUN_CONFLICT` (another active run) |
 
 Errors: `409 NO_ACTIVE_RUN`, `409 BATTLE_IN_PROGRESS`, `409 RESET_PENDING`, `409 TEAM_INVALID` (from teams, or team of another run), `404 NOT_FOUND`, `400 INVALID_ACTION` (switch to the active / a KO'd member or a slot outside the team, `slot` on a non-switch, `switch` without `slot`), `400 VALIDATION_ERROR` (unknown field such as `outcome` or `hp`, bad `type`, `slot` outside 1–3), `503 DEPENDENCY_UNAVAILABLE`.
 

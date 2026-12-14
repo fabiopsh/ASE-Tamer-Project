@@ -11,8 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -23,7 +21,6 @@ import io.quarkus.test.security.jwt.Claim;
 import io.quarkus.test.security.jwt.JwtSecurity;
 import io.restassured.http.ContentType;
 import it.unipi.ase.tamer.players.api.dto.StarterEntry;
-import it.unipi.ase.tamer.players.client.EncountersClient;
 import it.unipi.ase.tamer.players.client.MonsterCandidate;
 import it.unipi.ase.tamer.players.client.MonstersClient;
 import it.unipi.ase.tamer.players.client.StarterGrantRequest;
@@ -50,10 +47,6 @@ class PlayersResourceTest {
     @RestClient
     MonstersClient monsters;
 
-    @InjectMock
-    @RestClient
-    EncountersClient encounters;
-
     @BeforeEach
     void setUp() {
         QuarkusTransaction.requiringNew().run(() -> Player.deleteAll());
@@ -62,7 +55,6 @@ class PlayersResourceTest {
             candidates.add(new MonsterCandidate(id, "dream", "common"));
         }
         when(monsters.candidates("common")).thenReturn(candidates);
-        doNothing().when(encounters).openRun(any());
     }
 
     @Test
@@ -277,46 +269,19 @@ class PlayersResourceTest {
     }
 
     @Test
-    @TestSecurity(user = "ash", roles = "player")
-    @JwtSecurity(claims = @Claim(key = "sub", value = PLAYER_ID))
-    void chooseStartersRecoversWhenEncountersOpenRunFailsMidTransition() {
+    @TestSecurity(user = "encounters", roles = "service")
+    void internalGetReturnsPreRunStateAnd404WhenMissing() {
         UUID pid = UUID.fromString(PLAYER_ID);
-        playersService.createProfile(pid);
-        List<Integer> pool = playersService.starterPool(pid).pool();
-        int a = pool.get(0);
-        int b = pool.get(1);
-        int c = pool.get(2);
-        String validBody = "{\"monster_ids\": [" + a + ", " + b + ", " + c + "]}";
+        given().get("/internal/players/" + pid)
+                .then().statusCode(404)
+                .body("error", equalTo("NOT_FOUND"));
 
-        List<StarterEntry> granted = List.of(
-                new StarterEntry(UUID.randomUUID(), a, 1),
-                new StarterEntry(UUID.randomUUID(), b, 1),
-                new StarterEntry(UUID.randomUUID(), c, 1));
-        when(monsters.createStarters(eq(pid), any(StarterGrantRequest.class))).thenReturn(granted);
-
-        // Mid-transition failure: monsters.createStarters succeeds, encounters.openRun fails with 503
-        doThrow(new RuntimeException("encounters down")).when(encounters).openRun(any());
-
-        given().contentType(ContentType.JSON).body(validBody)
-                .post("/api/players/me/starters")
-                .then().statusCode(503)
-                .body("error", equalTo("DEPENDENCY_UNAVAILABLE"));
-
-        // starters_chosen remains false so the player can safely retry
-        given().get("/api/players/me")
+        UUID runId = playersService.createProfile(pid).player().currentRunId();
+        given().get("/internal/players/" + pid)
                 .then().statusCode(200)
+                .body("player_id", equalTo(PLAYER_ID))
+                .body("current_run_id", equalTo(runId.toString()))
                 .body("starters_chosen", equalTo(false));
-
-        // Encounters recovers: retry replays idempotent monsters.createStarters and opens the run
-        doNothing().when(encounters).openRun(any());
-        given().contentType(ContentType.JSON).body(validBody)
-                .post("/api/players/me/starters")
-                .then().statusCode(201)
-                .body("starters", hasSize(3));
-
-        given().get("/api/players/me")
-                .then().statusCode(200)
-                .body("starters_chosen", equalTo(true));
     }
 
     @Test
@@ -357,6 +322,10 @@ class PlayersResourceTest {
         given().contentType(ContentType.JSON)
                 .body("{\"player_id\": \"" + PLAYER_ID + "\"}")
                 .post("/internal/players")
+                .then().statusCode(403)
+                .body("error", equalTo("FORBIDDEN"));
+
+        given().get("/internal/players/" + PLAYER_ID)
                 .then().statusCode(403)
                 .body("error", equalTo("FORBIDDEN"));
 

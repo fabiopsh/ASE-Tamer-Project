@@ -78,7 +78,7 @@ public class BattleService {
     public BattleStateResponse start(UUID playerId, int templateId, UUID teamId) {
         return registry.withPlayerLock(playerId, () -> {
             recovery.recover(playerId, true);
-            Run run = runs.activeRun(playerId);
+            Run run = runs.ensureActiveRun(playerId);
             if (run == null) {
                 throw EncounterErrors.noActiveRun(409);
             }

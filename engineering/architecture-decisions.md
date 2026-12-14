@@ -7,7 +7,7 @@ Consolidated engineering reference for the delivered Phase 2 system (`main`). Pu
 | Service | Owned Data (PostgreSQL 17, isolated `<svc>-db-net`) | Core Responsibility |
 |---|---|---|
 | `auth` | `accounts` (AES-256-GCM username, HMAC blind index, bcrypt password), `refresh_tokens` (SHA-256 hash, family expiry) | Registration, OAuth2 `password` / `refresh_token` / `client_credentials`, logout, gateway `auth_request` authorization adapter (`GET /internal/auth/authorize`), JSON auth audit log |
-| `players` | `players` (`player_id`, `display_name`, `avatar`, `current_run_id`, `starter_pool`, `starters_chosen`) | Player profile (`GET`/`PATCH /api/players/me`), persistent 10-species starter pool, pre-run state and run opening |
+| `players` | `players` (`player_id`, `display_name`, `avatar`, `current_run_id`, `starter_pool`, `starters_chosen`) | Player profile (`GET`/`PATCH /api/players/me`), persistent 10-species starter pool, pre-run state |
 | `monsters` | `monsters` (100 species), `abilities` (28), `elements` (7), `owned_monsters` (collection, level, XP, nickname, `archived_at`), `xp_grants`, `reward_grants` | Catalogue, public PNG sprites (`/images/monsters/{file}`), per-run active & archived collection, idempotent reward/XP grants |
 | `teams` | `teams` (max 5 per player), `team_members` (1–3 distinct active owned monsters, ordered slots) | Team CRUD and server-side ownership/active-status validation via batched calls to `monsters` |
 | `encounters` | `encounter_templates` (32 across 8 stages), `runs`, `battle_completions` (transactional outbox), in-memory `BattleRegistry` | Roguelike run progression, deterministic server-side Battle Engine, outbox delivery, `EncounterSweepScheduler`, end-of-run reset orchestration |
@@ -15,8 +15,8 @@ Consolidated engineering reference for the delivered Phase 2 system (`main`). Pu
 
 ### Run Transition Ownership & History Decoupling
 
-- `encounters` owns active run progression and end-of-run reset (`monsters.archive`, `teams.reset`, `players.newRun`).
-- `players` owns pre-run state (`current_run_id`, `starter_pool`, `starters_chosen`) and opens a run in `encounters` when starters are chosen.
+- `encounters` owns the full active run lifecycle: lazy run opening on first access (pulling pre-run state from `GET /internal/players/{pid}`), progression, and end-of-run reset (`monsters.archive`, `teams.reset`, `players.newRun`).
+- `players` owns pre-run state (`current_run_id`, `starter_pool`, `starters_chosen`) and calls only `monsters`, making the inter-service call graph a strict acyclic DAG (`encounters → players`, never `players → encounters`).
 - In `RunResetService.resume()`, run reset waits only for collection-affecting work (`reward_done && xp_done`) before archiving and rotating `current_run_id`. Any pending `history` write continues asynchronously via the `battle_completions` outbox and `EncounterSweepScheduler`, so a temporary `history` outage never blocks the player from starting the next run.
 
 ## 2. API & Error Conventions

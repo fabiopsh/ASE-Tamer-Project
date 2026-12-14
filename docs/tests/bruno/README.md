@@ -127,6 +127,7 @@ the battle ends (< 50 rounds), e2e runs both a controlled **victory** scenario (
 | players | `GET /api/players/me/starters` | 03 | 04 no token |
 | players | `POST /api/players/me/starters` | 08 | 05 duplicate, 06 two starters, 07 outside pool, 09 second choice |
 | players | `POST /internal/players` | internal 01 (idempotent) | internal 02 player token |
+| players | `GET /internal/players/{pid}` | internal 07 (pre-run state) | internal 08 unknown UUID (404), internal 09 player token (403) |
 | players | `POST /internal/players/{pid}/new-run` | internal 03, 04 retried | internal 05 player token |
 | monsters | `GET /api/monsters` | 01 | 02 bad filter, `access/05` alg:none |
 | monsters | `GET /api/monsters/{id}` | 03 | 04 unknown id |
@@ -162,7 +163,6 @@ the battle ends (< 50 rounds), e2e runs both a controlled **victory** scenario (
 | encounters | `POST /api/battles/current/actions` | 18 attack | 10 no battle, 16 unknown field, 17 switch to active |
 | encounters | `POST /api/runs/current/abandon` | 19 | 21 no run |
 | encounters | `POST /api/runs` (new run) | `component-fixtures/won-run/01-reset/05` (202, coherent terminal fixture), `02-idempotency/01` (replay before starter choice) | 23 run not won (409 `NEW_RUN_NOT_ALLOWED`) |
-| encounters | `POST /internal/runs` | internal 01 (idempotent) | internal 02 second active, 03 missing field, 04 player token |
 | history | `GET /api/history` | 01, 03 outcome filter | 02 no token, 04 bad outcome, 05 bad size, `access/08` garbage token |
 | history | `GET /api/history/{id}` | 06 | 07 unknown, 08 no token, internal 11 foreign |
 | history | `GET /api/history/verify` | 09 | 10 no token |

@@ -335,7 +335,7 @@ Monster Tamers is structured as a headless microservice backend deployable with 
 
   % Longer domain calls routed cleanly on dedicated outer lanes (x=10.25 and x=11.45)
   \draw[arr] ($(enc.east)+(0,0.16)$) -- (10.25, 1.86) -- node[pos=0.32, right=2pt, font=\sffamily\tiny, align=left, fill=white, inner sep=1pt]{stats, reward,\\xp, archive} (10.25, 4.44) -- ($(mo.east)+(0,-0.16)$);
-  \draw[<->, thick, draw=diagblue] ($(pl.east)+(0,-0.16)$) -- (11.45, 5.89) -- node[pos=0.45, right=2pt, font=\sffamily\tiny, align=left, fill=white, inner sep=1pt]{open run /\\new-run} (11.45, 1.54) -- ($(enc.east)+(0,-0.16)$);
+  \draw[arr] ($(enc.east)+(0,-0.16)$) -- (11.45, 1.54) -- node[pos=0.55, right=2pt, font=\sffamily\tiny, align=left, fill=white, inner sep=1pt]{pre-run state /\\new-run} (11.45, 5.89) -- ($(pl.east)+(0,-0.16)$);
 \end{tikzpicture}
 \caption{System architecture. Every service connects horizontally to its own isolated PostgreSQL~17 database over TLS (\code{hostssl}). Repeated cross-cutting flows are omitted for clarity: (1)~for every protected request, \code{gateway} first calls \code{auth} (\ep{GET /internal/auth/authorize}) via Nginx \code{auth\_request} before proxying upstream; (2)~\code{players}, \code{teams}, and \code{encounters} obtain 300\,s service JWTs from \code{auth} (\ep{POST /internal/auth/token}, \code{client\_credentials}); (3)~the one-shot \code{init-secrets} container (\code{network\_mode: none}) generates TLS certificates, keys, and database passwords before startup.}
 \label{fig:arch}
@@ -354,10 +354,10 @@ Monster Tamers is structured as a headless microservice backend deployable with 
 \midrule
 \code{gateway} & Nginx 1.31.7 (unprivileged) & None (stateless) & TLS termination/re-encryption, CORS, per-IP rate limits, \code{auth\_request}, JSON audit log. Exposes \ep{/health}, \ep{/api/*}, \ep{/images/*}. \\
 \code{auth} & Quarkus 3.39.5, Java 21, PG~17 & \code{accounts}, \code{refresh\_tokens} & Registration, OAuth2 \code{password}/\code{refresh\_token}/\code{client\_credentials}, logout, \code{authorize} adapter. \ep{/api/auth/\{register,token,logout\}}, \ep{/internal/auth/\{token,authorize\}}. \\
-\code{players} & Quarkus 3.39.5, Java 21, PG~17 & \code{players} (profile, run ID, 10-starter pool) & Profile management, pre-run state, starter pool \& run opening. \ep{GET/PATCH /api/players/me}, \ep{GET/POST /api/players/me/starters}, \ep{/internal/players/*}. \\
+\code{players} & Quarkus 3.39.5, Java 21, PG~17 & \code{players} (profile, run ID, 10-starter pool) & Profile management, pre-run state, starter pool \& selection. \ep{GET/PATCH /api/players/me}, \ep{GET/POST /api/players/me/starters}, \ep{/internal/players/*}. \\
 \code{monsters} & Quarkus 3.39.5, Java 21, PG~17 & \code{monsters}, \code{abilities}, \code{elements}, \code{owned\_monsters}, grant logs & Catalogue, public sprites, collection, XP/leveling, nicknames, archiving. \ep{/api/monsters/*}, \ep{/api/collection/*}, \ep{/images/monsters/*}, \ep{/internal/collections/*}. \\
 \code{teams} & Quarkus 3.39.5, Java 21, PG~17 & \code{teams}, \code{team\_slots} (IDs only) & Saved lineups (1--3 distinct active monsters, max 5/run), server-side validation, reset. \ep{/api/teams/*}, \ep{POST /api/teams/validate}, \ep{/internal/teams/*}. \\
-\code{encounters} & Quarkus 3.39.5, Java 21, PG~17 & \code{encounter\_templates}, \code{runs}, \code{battle\_completions}, \code{BattleRegistry} & 8-stage runs, server-side Battle Engine, outbox delivery, 60\,s sweep scheduler, run reset. \ep{/api/encounters/*}, \ep{/api/runs/*}, \ep{/api/battles/*}, \ep{/internal/runs}. \\
+\code{encounters} & Quarkus 3.39.5, Java 21, PG~17 & \code{encounter\_templates}, \code{runs}, \code{battle\_completions}, \code{BattleRegistry} & 8-stage runs (lazy open from \code{players}), server-side Battle Engine, outbox delivery, 60\,s sweep scheduler, run reset. \ep{/api/encounters/*}, \ep{/api/runs/*}, \ep{/api/battles/*}. \\
 \code{history} & Quarkus 3.39.5, Java 21, PG~17 & \code{encounter\_records} (append-only), \code{chain\_heads} & Permanent battle archive, per-player SHA-256 hash chain, integrity verification. \ep{GET /api/history/*}, \ep{GET /api/history/verify}, \ep{POST /internal/history}. \\
 \code{frontend} & React 19, TS, Vite 8, Nginx 1.31.7 & None (browser SPA) & Standalone UI container on \code{127.0.0.1:8080} with strict HTTP CSP and zero business logic. \\
 \bottomrule
@@ -373,10 +373,10 @@ Each service owns its schema exclusively and never duplicates mutable data from 
 The client never submits battle outcomes, damage, or rewards. When \code{encounters} resolves a terminal turn inside \code{BattleService}, it writes a \code{battle\_completions} outbox record in the same transaction as the run update, then executes idempotent service-to-service calls to \code{monsters} (\ep{POST /internal/collections/\{pid\}/monsters} for reward capture and \ep{/xp}, keyed by \code{encounter\_id}) and \code{history} (\ep{POST /internal/history}). Transient downstream errors leave pending outbox flags that are retried lazily on the player's next request and periodically every 60\,s by \code{EncounterSweepScheduler}.
 
 \textbf{Run-Transition Ownership and History Decoupling.}
-\code{encounters} owns active run progression and end-of-run reset (\code{monsters.archive} $\to$ \code{teams.reset} $\to$ \code{players.newRun}), whereas \code{players} owns pre-run state (\code{current\_run\_id}, \code{starter\_pool}, \code{starters\_chosen}) and opens the run in \code{encounters} once starters are selected. In \code{RunResetService.resume()}, run reset waits only on collection-affecting work (\code{reward\_done \&\& xp\_done}) before archiving and rotating \code{current\_run\_id}; any pending \code{history} write finishes asynchronously via the outbox, so a temporary \code{history} outage never blocks the next starter pool.
+\code{encounters} owns the full active run lifecycle---lazy run opening on first access (pulling pre-run state from \ep{GET /internal/players/\{pid\}} when no local active run exists), progression, and end-of-run reset (\code{monsters.archive} $\to$ \code{teams.reset} $\to$ \code{players.newRun})---whereas \code{players} owns pre-run state (\code{current\_run\_id}, \code{starter\_pool}, \code{starters\_chosen}) and calls only \code{monsters}. In \code{RunResetService.resume()}, run reset waits only on collection-affecting work (\code{reward\_done \&\& xp\_done}) before archiving and rotating \code{current\_run\_id}; any pending \code{history} write finishes asynchronously via the outbox, so a temporary \code{history} outage never blocks the next starter pool.
 
 \textbf{Security Boundaries and Architectural Smells.}
-Four boundaries separate external traffic (\code{127.0.0.1:8443}), the internal \code{backend} network (\ep{/internal/*} and \ep{/q/*} unrouted by the gateway), six dedicated database networks (\code{<svc>-db-net} with mandatory TLS \code{hostssl}), and the secrets plane. The architecture avoids shared databases, shared runtime libraries (the four small security classes are synced verbatim and checked in CI), business logic in the gateway or frontend, and startup/runtime deadlock cycles. At the REST call-graph level, a bidirectional functional dependency exists between \code{players} and \code{encounters} (\ep{POST /internal/runs} on run opening vs.\ \ep{POST /internal/players/\{pid\}/new-run} on run reset); both directions operate on disjoint run lifecycle phases with idempotent retries, and in a production evolution this cycle would be decoupled via an asynchronous event bus alongside the permitted \emph{Endpoint-based Interaction} smell.
+Four boundaries separate external traffic (\code{127.0.0.1:8443}), the internal \code{backend} network (\ep{/internal/*} and \ep{/q/*} unrouted by the gateway), six dedicated database networks (\code{<svc>-db-net} with mandatory TLS \code{hostssl}), and the secrets plane. The architecture avoids shared databases, shared runtime libraries (the four small security classes are synced verbatim and checked in CI), business logic in the gateway or frontend, and cyclic dependencies: the inter-service REST call graph is a strict acyclic DAG (\code{auth} $\to$ \code{players} $\to$ \code{monsters}; \code{teams} $\to$ \code{monsters}; \code{encounters} $\to$ \{\code{players}, \code{teams}, \code{monsters}, \code{history}\}), leaving only the permitted \emph{Endpoint-based Interaction} smell.
 
 % =====================================================================
 \section{User Stories}
@@ -489,15 +489,15 @@ This section shows the ordered REST API sequence through the HTTPS gateway (\cod
   \srmsg{3.1}{0.0}{-1.70}{200 \{pool: [10 species IDs]\}}
   \smsg{0.0}{3.1}{-2.28}{POST /api/players/me/starters \{3 IDs\}}
   \smsg{3.1}{6.2}{-2.82}{POST /internal/.../starters}
-  \smsg{3.1}{12.4}{-3.38}{POST /internal/runs \{run\_id\}}
-  \srmsg{3.1}{0.0}{-3.92}{201 \{starters: [3 owned\_ids]\}}
-  \smsg{0.0}{9.3}{-4.50}{POST /api/teams \{name, members\}}
-  \smsg{9.3}{6.2}{-5.05}{GET /internal/.../instances}
-  \srmsg{9.3}{0.0}{-5.60}{201 \{team\_id, members\}}
+  \srmsg{3.1}{0.0}{-3.38}{201 \{starters: [3 owned\_ids]\}}
+  \smsg{0.0}{9.3}{-3.95}{POST /api/teams \{name, members\}}
+  \smsg{9.3}{6.2}{-4.50}{GET /internal/.../instances}
+  \srmsg{9.3}{0.0}{-5.05}{201 \{team\_id, members\}}
 
   % Phase 2: Encounter
-  \node[anchor=west, font=\sffamily\scriptsize\bfseries, text=ink] at (-1.0,-6.05) {2. Encounter};
-  \smsg{0.0}{12.4}{-6.55}{GET /api/encounters $\to$ 200 [3 templates]}
+  \node[anchor=west, font=\sffamily\scriptsize\bfseries, text=ink] at (-1.0,-5.52) {2. Encounter};
+  \smsg{0.0}{12.4}{-6.00}{GET /api/encounters}
+  \smsg{12.4}{3.1}{-6.55}{GET /internal/players/\{pid\} (lazy open)}
   \smsg{0.0}{12.4}{-7.12}{POST /api/battles \{template\_id, team\_id\}}
   \smsg{12.4}{9.3}{-7.66}{GET /internal/teams/\{team\_id\}}
   \smsg{12.4}{6.2}{-8.20}{GET /internal/monsters (wild + stats)}
@@ -523,10 +523,10 @@ This section shows the ordered REST API sequence through the HTTPS gateway (\cod
 \textbf{Phase} & \textbf{Method \& Path} & \textbf{Key Input} & \textbf{Key Output \& Persisted Backend Effects} \\
 \midrule
 1. Prepare & \ep{GET /api/players/me/starters} & Bearer JWT & \code{200}: \code{pool} (10 common species persisted in \code{players-db}). \\
-1. Prepare & \ep{POST /api/players/me/starters} & \code{\{monster\_ids:[a,b,c]\}} & \code{201}: 3 \code{owned\_id} rows in \code{monsters-db}; opens \code{active} run in \code{encounters-db}. \\
+1. Prepare & \ep{POST /api/players/me/starters} & \code{\{monster\_ids:[a,b,c]\}} & \code{201}: 3 \code{owned\_id} rows in \code{monsters-db}; marks \code{starters\_chosen=true} in \code{players-db}. \\
 1. Prepare & \ep{POST /api/teams/validate} & \code{\{members:[owned\_ids]\}} & \code{200}: \code{\{valid:true, errors:[]\}} after batched check in \code{monsters}. \\
 1. Prepare & \ep{POST /api/teams} & \code{\{name, members:[1..3]\}} & \code{201}: persisted \code{team\_id} and ordered slots in \code{teams-db}. \\
-2. Encounter & \ep{GET /api/encounters} & Bearer JWT & \code{200}: 3 normal stage templates (+ boss once \code{stage\_wins} $\ge 2$). \\
+2. Encounter & \ep{GET /api/encounters} & Bearer JWT & \code{200}: lazily opens \code{active} run from \code{players} on first access; returns 3 normal stage templates (+ boss once \code{stage\_wins} $\ge 2$). \\
 2. Encounter & \ep{POST /api/battles} & \code{\{template\_id, team\_id\}} & \code{201}: \code{encounter\_id}, seeded wild monster, initial HP, active slot~0. \\
 3. Result & \ep{POST /api/battles/\allowbreak current/actions} & \code{\{action:"attack" | "switch" | "flee"\}} & \code{200}: round events; on terminal turn, outbox delivers \code{reward} + \code{xp} to \code{monsters} and record to \code{history}. \\
 4. Progress & \ep{GET /api/collection} & Bearer JWT & \code{200}: 4 active monsters after first win + increased XP/levels on all 3 starters. \\

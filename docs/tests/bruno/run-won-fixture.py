@@ -142,6 +142,8 @@ class Suite:
         chosen = self.request("players", "POST", "/api/players/me/starters",
                               {"monster_ids": pool["pool"][:3]}, token, expected=201)
         rid = str(uuid.UUID(chosen["run_id"]))
+        opened = self.request("encounters", "GET", "/api/runs/current", token=token)
+        require(opened["run_id"] == rid and opened["status"] == "active", "Expected lazy run opening in encounters")
         owned = [str(uuid.UUID(s["owned_id"])) for s in chosen["starters"]]
         team = self.request("teams", "POST", "/api/teams", {"name": "Won fixture", "members": owned},
                             token, expected=201)

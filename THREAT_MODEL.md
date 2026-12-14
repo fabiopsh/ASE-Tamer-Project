@@ -52,11 +52,10 @@ flowchart LR
     auth -->|"5 HTTPS + service JWT (signed locally):<br/>create profile"| players
     players & teams & enc -->|"6 HTTPS: client_credentials<br/>(client secret) -> 300 s service JWT"| auth
     players -->|"7 HTTPS + service JWT:<br/>pool, starters"| monsters
-    players -->|"7 open run"| enc
     teams -->|"8 HTTPS + service JWT: instances"| monsters
     enc -->|"9 HTTPS + service JWT: stats, reward, xp, archive"| monsters
     enc -->|"9 team snapshot, reset"| teams
-    enc -->|"9 new run"| players
+    enc -->|"9 pre-run state, new run"| players
     enc -->|"9 store record"| hist
     auth -->|"10 JDBC TLS verify-full + hostssl"| authdb
     players & monsters & teams & enc -->|"10 JDBC TLS verify-full + hostssl"| gamedb
@@ -76,9 +75,9 @@ flowchart LR
 | 4 | Gateway → business services | Same as 3; authorized at gateway via `access-policy.json`, bearer JWT forwarded untouched (`X-Auth-Subject` stripped) and verified independently in every service |
 | 5 | auth → players: `POST /internal/players` at registration | HTTPS + locally signed 300 s service JWT |
 | 6 | players, teams, encounters → auth: `POST /internal/auth/token` | HTTPS, `client_credentials` with a per-caller secret; returns a 300 s service JWT (no refresh token) |
-| 7 | players → monsters (pool, starters), players → encounters (open run) | HTTPS + service JWT |
+| 7 | players → monsters (pool, starters) | HTTPS + service JWT |
 | 8 | teams → monsters (batched owned instances) | HTTPS + service JWT |
-| 9 | encounters → monsters, teams, players, history (battle end, reset) | HTTPS + service JWT; internal writes are idempotent and retried by outbox/scheduler |
+| 9 | encounters → players (pre-run state, new run), monsters, teams, history (lazy open, battle end, reset) | HTTPS + service JWT; internal writes are idempotent and retried by outbox/scheduler |
 | 10 | Each service → its own Postgres | JDBC `sslmode=verify-full` over dedicated `<svc>-db-net` internal network; Postgres `pg_hba.conf` enforces `hostssl` and rejects plaintext TCP |
 | 11 | Repository → CI → images | GitHub Actions: policy sync, JUnit, Vitest, Bruno (component/integration/e2e/access), `check-audit-log.sh`, `security-check.sh`, Semgrep, Trivy (fs/image/config), weekly Dependabot |
 | 12 | init-secrets → secrets volume → containers | Files; each container mounts only its own subpath read-only; `ca.key` is never mounted; only caller services receive client secrets |

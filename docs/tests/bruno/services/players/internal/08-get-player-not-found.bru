@@ -1,0 +1,26 @@
+meta {
+  name: GET /internal/players/{{unknownPlayerId}} - not found
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{playersUrl}}/internal/players/{{unknownPlayerId}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{serviceToken}}
+}
+
+script:pre-request {
+  bru.setVar("unknownPlayerId", "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)));
+}
+
+tests {
+  test("404 NOT_FOUND", () => {
+    expect(res.getStatus()).to.equal(404);
+    expect(res.getBody().error).to.equal("NOT_FOUND");
+  });
+}

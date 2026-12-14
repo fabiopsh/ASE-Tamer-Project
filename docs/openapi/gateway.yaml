@@ -236,7 +236,7 @@ paths:
         - bearerAuth:
             - player
     post:
-      summary: Choose three starter monsters and open the run (US-06, US-07)
+      summary: Choose three starter monsters for the current run (US-06, US-07)
       operationId: PlayersResource_choose
       tags:
         - players
@@ -282,6 +282,121 @@ paths:
       security:
         - bearerAuth:
             - player
+  /probe/body:
+    post:
+      operationId: ProbeResource_body
+      parameters:
+        - name: size
+          in: query
+          schema:
+            type: integer
+            format: int32
+            maximum: 50
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Players_Body"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Players_Body"
+        "400":
+          description: Bad Request
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Body
+      tags:
+        - Probe Resource
+      security:
+        - bearerAuth:
+            - player
+  /probe/boom:
+    get:
+      operationId: ProbeResource_boom
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Boom
+      tags:
+        - Probe Resource
+      security:
+        - bearerAuth:
+            - player
+  /probe/conflict:
+    get:
+      operationId: ProbeResource_conflict
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Conflict
+      tags:
+        - Probe Resource
+      security:
+        - bearerAuth:
+            - player
+  /probe/player:
+    get:
+      operationId: ProbeResource_player
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Player
+      tags:
+        - Probe Resource
+      security:
+        - bearerAuth:
+            - player
+  /probe/service:
+    get:
+      operationId: ProbeResource_service
+      responses:
+        "200":
+          description: OK
+          content:
+            text/plain:
+              schema:
+                type: string
+        "401":
+          description: Not Authorized
+        "403":
+          description: Not Allowed
+      summary: Service
+      tags:
+        - Probe Resource
+      security:
+        - bearerAuth:
+            - service
   /api/abilities:
     get:
       summary: List all abilities
@@ -1971,6 +2086,14 @@ components:
       properties:
         nickname:
           type: string
+    Players_Body:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          pattern: \S
     Players_ChooseStartersRequest:
       type: object
       properties:

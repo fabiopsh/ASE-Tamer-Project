@@ -7,9 +7,7 @@ import it.unipi.ase.tamer.players.api.dto.PlayerResponse;
 import it.unipi.ase.tamer.players.api.dto.StarterEntry;
 import it.unipi.ase.tamer.players.api.dto.StarterPoolResponse;
 import it.unipi.ase.tamer.players.api.dto.UpdateProfileRequest;
-import it.unipi.ase.tamer.players.client.EncountersClient;
 import it.unipi.ase.tamer.players.client.MonstersClient;
-import it.unipi.ase.tamer.players.client.OpenRunRequest;
 import it.unipi.ase.tamer.players.client.StarterGrantRequest;
 import it.unipi.ase.tamer.players.domain.Player;
 import it.unipi.ase.tamer.players.error.ApiException;
@@ -45,10 +43,6 @@ public class PlayersService {
     @Inject
     @RestClient
     MonstersClient monsters;
-
-    @Inject
-    @RestClient
-    EncountersClient encounters;
 
     @Inject
     PoolGenerator pools;
@@ -154,7 +148,6 @@ public class PlayersService {
                 throw new ApiException(409, "STARTERS_ALREADY_CHOSEN",
                         "The run already has a different starter selection; retry the original choice.");
             }
-            encounters.openRun(new OpenRunRequest(player.currentRunId, playerId));
         } catch (ApiException e) {
             throw e;
         } catch (RuntimeException e) {

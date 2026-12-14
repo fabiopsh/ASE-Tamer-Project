@@ -30,7 +30,7 @@ class AccessPolicyTest {
         assertRole(policy, "POST", "/api/battles", "player");
         assertRole(policy, "GET", "/api/battles/current", "player");
         assertRole(policy, "POST", "/api/battles/current/actions", "player");
-        assertRole(policy, "POST", "/internal/runs", "service");
+        assertTrue(policy.match("POST", "/internal/runs").isEmpty());
     }
 
     @Test
