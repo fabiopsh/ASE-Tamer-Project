@@ -11,23 +11,28 @@ The **Archivio d’ambra** reskin uses metric-compatible Amber pixel fonts deriv
 Visual tokens, font regeneration, motion, accessibility and layout verification are documented in
 [`docs/amber-reskin.md`](docs/amber-reskin.md).
 
-## Run in Docker (default)
+## Run as a standalone Docker container (default)
 
-The frontend is its own stack, separate from the headless backend. From the repository root:
+The frontend runs outside the backend Docker Compose environment and is not connected to the backend Docker network. From the repository root:
 
 ```sh
-docker compose -f docker-compose.frontend.yml up -d --build
+docker build --build-arg VITE_GATEWAY_URL=https://localhost:8443 -t tamer-frontend ./frontend
+docker run -d --name tamer-frontend -p 127.0.0.1:8080:8080 \
+  --read-only --tmpfs /tmp --tmpfs /var/cache/nginx:uid=101,gid=101,mode=0755 \
+  --cap-drop=ALL --security-opt=no-new-privileges:true \
+  tamer-frontend
 ```
+
+*(Alternative shortcut: `docker compose -f docker-compose.frontend.yml up -d --build`.)*
 
 It serves the built app with `nginx-unprivileged` on <http://localhost:8080>. The browser then calls the gateway
 directly (`https://localhost:8443`, another origin), so the gateway must allow this origin with CORS
-(`CORS_ALLOWED_ORIGINS`, default `^http://localhost:(8080|5173|4173)$`). Options, as environment variables of the
-compose command:
+(`CORS_ALLOWED_ORIGINS`, default `^http://localhost:(8080|5173|4173)$`). Build/run options:
 
-| Variable | Default | Effect |
+| Option | Default | Effect |
 |---|---|---|
-| `VITE_GATEWAY_URL` | `https://localhost:8443` | Gateway URL baked into the build; it also sets the CSP `connect-src` and `img-src` |
-| `FRONTEND_PORT` | `8080` | Published port (add the new origin to `CORS_ALLOWED_ORIGINS` too) |
+| `--build-arg VITE_GATEWAY_URL=...` | `https://localhost:8443` | Gateway URL baked into the build; it also sets the CSP `connect-src` and `img-src` |
+| `-p 127.0.0.1:<PORT>:8080` | `8080` | Published host port (add the new origin to `CORS_ALLOWED_ORIGINS` too) |
 
 The container is read-only, has no secret and no network access to the backend.
 

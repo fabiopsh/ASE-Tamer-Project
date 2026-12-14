@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   TRIVY_IMAGE: aquasec/trivy:0.76.0@sha256:2416d1f74045b57274df1a340eee6b510cacd73c66a6ccb8da092b117eb7d222
@@ -41,6 +41,8 @@ jobs:
       - run: >-
           mvn -B -s backend/maven-settings.xml -f backend/pom.xml
           -Daether.remoteRepositoryFilter.prefixes=false
+          -Daether.transport.http.retryHandler.count=6
+          -Daether.connector.http.retryHandler.count=6
           verify
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -87,9 +89,9 @@ jobs:
       - name: Gateway HTTPS, frontend HTTP + CSP, and CORS preflight
         run: |
           scripts/test-env.sh
-          curl -fsS --cacert .test-secrets/ca.crt https://localhost:8443/health
-          curl -fsSI http://localhost:8080/ | grep -qi '^content-security-policy:'
-          curl -fsSI --cacert .test-secrets/ca.crt -X OPTIONS -H 'Origin: http://localhost:8080' https://localhost:8443/api/players/me | grep -qi 'access-control-allow-origin: http://localhost:8080'
+          curl -fsS --retry 5 --retry-delay 2 --retry-connrefused --cacert .test-secrets/ca.crt https://localhost:8443/health
+          curl -fsSI --retry 5 --retry-delay 2 --retry-connrefused http://localhost:8080/ | grep -qi '^content-security-policy:'
+          curl -fsSI --retry 5 --retry-delay 2 --retry-connrefused --cacert .test-secrets/ca.crt -X OPTIONS -H 'Origin: http://localhost:8080' https://localhost:8443/api/players/me | grep -qi 'access-control-allow-origin: http://localhost:8080'
       - name: Plain HTTP to the gateway is refused
         run: |
           code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8443/health || true)
@@ -155,11 +157,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: today
+        run: echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: ~/.cache/trivy
-          key: trivy-db-${{ github.ref_name }}
-          restore-keys: trivy-db-
+          key: trivy-vuln-db-${{ steps.today.outputs.date }}
+          restore-keys: trivy-vuln-db-
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
@@ -171,13 +175,15 @@ jobs:
         run: >-
           mvn -B -q -s backend/maven-settings.xml -f backend/pom.xml
           -Daether.remoteRepositoryFilter.prefixes=false
+          -Daether.transport.http.retryHandler.count=6
+          -Daether.connector.http.retryHandler.count=6
           dependency:resolve
       - name: Trivy filesystem scan
         run: |
           docker run --rm -v "$HOME/.cache/trivy:/root/.cache/trivy" -v "$HOME/.m2:/root/.m2:ro" \
             -v "$PWD:/src" -w /src "$TRIVY_IMAGE" \
             fs --offline-scan --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --ignorefile .trivyignore \
-            --exit-code 1 .
+            --timeout 15m --exit-code 1 .
 
   images:
     name: Images (Trivy image)
@@ -185,11 +191,13 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: today
+        run: echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: ~/.cache/trivy
-          key: trivy-db-${{ github.ref_name }}
-          restore-keys: trivy-db-
+          key: trivy-vuln-db-${{ steps.today.outputs.date }}
+          restore-keys: trivy-vuln-db-
       - name: Build every image
         run: |
           docker compose build
@@ -203,7 +211,7 @@ jobs:
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
               -v "$HOME/.cache/trivy:/root/.cache/trivy" -v "$PWD/.trivyignore:/.trivyignore:ro" "$TRIVY_IMAGE" \
               image --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --ignorefile /.trivyignore \
-              --exit-code 1 "$image" || status=1
+              --timeout 15m --exit-code 1 "$image" || status=1
             echo "::endgroup::"
           done
           exit $status
@@ -217,9 +225,9 @@ jobs:
       - uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
         with:
           path: ~/.cache/trivy
-          key: trivy-db-${{ github.ref_name }}
-          restore-keys: trivy-db-
+          key: trivy-checks-${{ github.ref_name }}
+          restore-keys: trivy-checks-
       - name: Trivy config scan (Dockerfiles, compose)
         run: |
           docker run --rm -v "$HOME/.cache/trivy:/root/.cache/trivy" -v "$PWD:/src" -w /src "$TRIVY_IMAGE" \
-            config --severity CRITICAL,HIGH --ignorefile .trivyignore --exit-code 1 .
+            config --severity CRITICAL,HIGH --ignorefile .trivyignore --timeout 15m --exit-code 1 .

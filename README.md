@@ -37,29 +37,43 @@ Seed data (100 monster species, 28 abilities, 7 elements, sprites, and 32 encoun
 
 ---
 
-## 2. Run & Verify the System
+## 2. Get Started
 
-### Start Backend and Frontend
+### Start Backend (Docker Compose)
 
 ```bash
 git clone https://github.com/fabiopsh/ASE-Tamer-Project.git
 cd ASE-Tamer-Project
 
-# Start headless backend (gateway on https://localhost:8443, 6 services, 6 PostgreSQL DBs)
+# Build and start the headless backend (gateway on https://localhost:8443, 6 services, 6 PostgreSQL DBs)
 docker compose up -d --build --wait
-
-# Start standalone frontend in its own Compose project (http://localhost:8080)
-docker compose -f docker-compose.frontend.yml up -d --build --wait
 ```
 
-First build takes a few minutes; subsequent starts take ~30 seconds.
+`docker compose up` starts the entire backend independently without requiring the frontend. First build takes a few minutes; subsequent starts take ~30 seconds.
+
+### Build and Run the Frontend (Standalone Docker Container)
+
+The frontend runs **outside Docker Compose**, is **not** attached to the backend Docker network, and communicates exclusively with the HTTPS API Gateway on `https://localhost:8443` from the browser:
+
+```bash
+# Build the standalone frontend image (default VITE_GATEWAY_URL=https://localhost:8443)
+docker build --build-arg VITE_GATEWAY_URL=https://localhost:8443 -t tamer-frontend ./frontend
+
+# Run as a standalone non-root container on http://localhost:8080
+docker run -d --name tamer-frontend -p 127.0.0.1:8080:8080 \
+  --read-only --tmpfs /tmp --tmpfs /var/cache/nginx:uid=101,gid=101,mode=0755 \
+  --cap-drop=ALL --security-opt=no-new-privileges:true \
+  tamer-frontend
+```
+
+*(Optional shortcut: `docker compose -f docker-compose.frontend.yml up -d --build --wait` starts the same isolated container in a separate Compose project.)*
 
 ### Verify Health & Certificates
 
 ```bash
-# Check every container reports healthy
+# Check backend services and the standalone frontend container
 docker compose ps
-docker compose -f docker-compose.frontend.yml ps
+docker ps --filter name=tamer-frontend
 
 # Export the generated local CA and verify the gateway over HTTPS
 scripts/export-ca.sh
@@ -104,7 +118,11 @@ services:
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.cors.yml up -d --wait
-FRONTEND_PORT=8081 VITE_GATEWAY_URL=https://localhost:8443 docker compose -f docker-compose.frontend.yml up -d --build
+docker build --build-arg VITE_GATEWAY_URL=https://localhost:8443 -t tamer-frontend ./frontend
+docker run -d --name tamer-frontend -p 127.0.0.1:8081:8080 \
+  --read-only --tmpfs /tmp --tmpfs /var/cache/nginx:uid=101,gid=101,mode=0755 \
+  --cap-drop=ALL --security-opt=no-new-privileges:true \
+  tamer-frontend
 ```
 
 ---
@@ -205,7 +223,7 @@ GitHub Actions ([`.github/workflows/ci.yml`](.github/workflows/ci.yml), mirrored
 ## 5. Stop, Reset, Backup & Troubleshooting
 
 ```bash
-docker compose -f docker-compose.frontend.yml down   # stop frontend
+docker rm -f tamer-frontend                          # stop and remove standalone frontend container
 docker compose down                                  # stop backend, preserve databases and secrets
 docker compose down -v                               # full reset: delete all data, volumes, and CA/secrets
 ```

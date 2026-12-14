@@ -69,8 +69,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fs", "--cacert", "/run/secrets/ca.crt", "https://localhost:8443/health"]
       interval: 10s
-      timeout: 3s
-      retries: 5
+      timeout: 5s
+      retries: 10
+      start_period: 15s
     depends_on:
       <<: *after-secrets
       auth:
@@ -111,9 +112,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fs", "--cacert", "/run/secrets/ca.crt", "https://localhost:8443/q/health/ready"]
       interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 60s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
     depends_on:
       <<: *after-secrets
       auth-db:
@@ -152,8 +153,9 @@ services:
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "auth_app", "-d", "auth"]
       interval: 5s
-      timeout: 3s
-      retries: 10
+      timeout: 5s
+      retries: 15
+      start_period: 90s
     depends_on:
       <<: *after-secrets
 
@@ -183,9 +185,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fs", "--cacert", "/run/secrets/ca.crt", "https://localhost:8443/q/health/ready"]
       interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 60s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
     depends_on:
       <<: *after-secrets
       players-db:
@@ -222,8 +224,9 @@ services:
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "players_app", "-d", "players"]
       interval: 5s
-      timeout: 3s
-      retries: 10
+      timeout: 5s
+      retries: 15
+      start_period: 90s
     depends_on:
       <<: *after-secrets
 
@@ -250,9 +253,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fs", "--cacert", "/run/secrets/ca.crt", "https://localhost:8443/q/health/ready"]
       interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 60s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
     depends_on:
       <<: *after-secrets
       monsters-db:
@@ -289,8 +292,9 @@ services:
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "monsters_app", "-d", "monsters"]
       interval: 5s
-      timeout: 3s
-      retries: 10
+      timeout: 5s
+      retries: 15
+      start_period: 90s
     depends_on:
       <<: *after-secrets
 
@@ -319,9 +323,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fs", "--cacert", "/run/secrets/ca.crt", "https://localhost:8443/q/health/ready"]
       interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 60s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
     depends_on:
       <<: *after-secrets
       teams-db:
@@ -358,8 +362,9 @@ services:
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "teams_app", "-d", "teams"]
       interval: 5s
-      timeout: 3s
-      retries: 10
+      timeout: 5s
+      retries: 15
+      start_period: 90s
     depends_on:
       <<: *after-secrets
 
@@ -391,9 +396,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fs", "--cacert", "/run/secrets/ca.crt", "https://localhost:8443/q/health/ready"]
       interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 60s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
     depends_on:
       <<: *after-secrets
       encounters-db:
@@ -430,8 +435,9 @@ services:
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "encounters_app", "-d", "encounters"]
       interval: 5s
-      timeout: 3s
-      retries: 10
+      timeout: 5s
+      retries: 15
+      start_period: 90s
     depends_on:
       <<: *after-secrets
 
@@ -458,9 +464,9 @@ services:
     healthcheck:
       test: ["CMD", "curl", "-fs", "--cacert", "/run/secrets/ca.crt", "https://localhost:8443/q/health/ready"]
       interval: 10s
-      timeout: 3s
-      retries: 5
-      start_period: 60s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
     depends_on:
       <<: *after-secrets
       history-db:
@@ -497,8 +503,9 @@ services:
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "history_app", "-d", "history"]
       interval: 5s
-      timeout: 3s
-      retries: 10
+      timeout: 5s
+      retries: 15
+      start_period: 90s
     depends_on:
       <<: *after-secrets
 
