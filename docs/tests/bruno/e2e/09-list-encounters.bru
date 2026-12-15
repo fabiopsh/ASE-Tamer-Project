@@ -20,6 +20,8 @@ tests {
     var t = res.getBody();
     expect(t.length).to.be.above(0);
     t.forEach(x => {expect(x.stage).to.equal(1); expect(x.is_boss).to.equal(false);});
-    bru.setVar("templateId", t[0].template_id);
+    var preferred = bru.getVar("preferredElement");
+    var chosen = t.find(x => x.element === preferred) || t[0];
+    bru.setVar("templateId", chosen.template_id);
   });
 }

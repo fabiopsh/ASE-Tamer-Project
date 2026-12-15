@@ -20,6 +20,9 @@ tests {
     var pool = res.getBody().pool;
     expect(pool).to.have.lengthOf(10);
     expect(new Set(pool).size).to.equal(10);
-    bru.setVar("starter1", pool[0]); bru.setVar("starter2", pool[1]); bru.setVar("starter3", pool[2]);
+    bru.setVar("starterPool", JSON.stringify(pool));
+    bru.setVar("poolIndex", 0);
+    bru.setVar("poolDetails", JSON.stringify([]));
+    bru.setVar("poolMonsterId", pool[0]);
   });
 }

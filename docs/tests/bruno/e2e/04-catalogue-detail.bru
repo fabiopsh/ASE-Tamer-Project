@@ -1,11 +1,11 @@
 meta {
-  name: GET /api/monsters/{{starter1}} - catalogue detail of a pool monster
+  name: GET /api/monsters/{id} - catalogue detail of pool monsters
   type: http
   seq: 4
 }
 
 get {
-  url: {{monstersUrl}}/api/monsters/{{starter1}}
+  url: {{monstersUrl}}/api/monsters/{{poolMonsterId}}
   body: none
   auth: bearer
 }
@@ -18,8 +18,55 @@ tests {
   test("Starters are common catalogue monsters", () => {
     expect(res.getStatus()).to.equal(200);
     var b = res.getBody();
-    expect(b.monster_id).to.equal(bru.getVar("starter1"));
+    expect(b.monster_id).to.equal(bru.getVar("poolMonsterId"));
     expect(b.rarity).to.equal("common");
-    expect(b).to.include.keys("name", "element", "image_url");
+    expect(b).to.include.keys("name", "element", "image_url", "base_stats");
+
+    var details = JSON.parse(bru.getVar("poolDetails"));
+    details.push({
+      monster_id: b.monster_id,
+      element: b.element,
+      attack: b.base_stats.attack,
+      hp: b.base_stats.hp
+    });
+    bru.setVar("poolDetails", JSON.stringify(details));
+
+    var pool = JSON.parse(bru.getVar("starterPool"));
+    var nextIdx = bru.getVar("poolIndex") + 1;
+    if (nextIdx < pool.length) {
+      bru.setVar("poolIndex", nextIdx);
+      bru.setVar("poolMonsterId", pool[nextIdx]);
+      bru.setNextRequest("GET /api/monsters/{id} - catalogue detail of pool monsters");
+      return;
+    }
+
+    // Pick the strongest 3-starter matchup against one of the Stage 1 elements (dream, echo, silence)
+    // so the controlled victory E2E scenario is not affected by adverse random starter/element rolls.
+    var strong = {
+      silence: "echo",
+      echo: "memory",
+      memory: "time",
+      time: "chaos",
+      chaos: "gravity",
+      gravity: "dream",
+      dream: "silence"
+    };
+    var mult = (a, d) => (strong[a] === d ? 1.5 : (strong[d] === a ? 0.67 : 1.0));
+    var scoreFor = (m, wildElem) => (mult(m.element, wildElem) / mult(wildElem, m.element)) * (m.attack * 1.5 + m.hp);
+
+    var best = null;
+    ["dream", "echo", "silence"].forEach((elem) => {
+      var ranked = details.slice().sort((a, c) => scoreFor(c, elem) - scoreFor(a, elem));
+      var top3 = ranked.slice(0, 3);
+      var total = top3.reduce((acc, m) => acc + scoreFor(m, elem), 0);
+      if (!best || total > best.total) {
+        best = { total: total, element: elem, team: top3 };
+      }
+    });
+
+    bru.setVar("starter1", best.team[0].monster_id);
+    bru.setVar("starter2", best.team[1].monster_id);
+    bru.setVar("starter3", best.team[2].monster_id);
+    bru.setVar("preferredElement", best.element);
   });
 }
