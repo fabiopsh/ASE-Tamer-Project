@@ -81,6 +81,21 @@ class RunsApiTest extends ApiTestBase {
         given().get("/api/encounters").then().statusCode(200).body("template_id", equalTo(List.of(11, 12, 13)));
         given().get("/api/runs/current").then().statusCode(200).body("run_id", equalTo(lazyRunId.toString()));
         verify(players, times(2)).get(OTHER_ID);
+
+        // Transition run to a terminal state (abandoned) and confirm it is never reopened even if players still
+        // reports the ended run_id with starters_chosen=true
+        given().post("/api/runs/current/abandon").then().statusCode(200)
+                .body("run_id", equalTo(lazyRunId.toString()))
+                .body("status", equalTo("abandoned"))
+                .body("reset_pending", equalTo(false))
+                .body("ended_at", notNullValue());
+        given().get("/api/runs/current").then().statusCode(404).body("error", equalTo("NO_ACTIVE_RUN"));
+        given().get("/api/encounters").then().statusCode(409).body("error", equalTo("NO_ACTIVE_RUN"));
+        given().get("/api/runs").then().statusCode(200)
+                .body("items", hasSize(1))
+                .body("items[0].run_id", equalTo(lazyRunId.toString()))
+                .body("items[0].status", equalTo("abandoned"));
+        assertEquals("abandoned", runService.find(lazyRunId).status);
     }
 
     @Test

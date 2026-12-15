@@ -141,8 +141,15 @@ class Suite:
         chosen = self.request("POST", "/api/players/me/starters", {"monster_ids": pool[:3]}, token, expected=201)
         rid = str(uuid.UUID(chosen["run_id"]))
         owned = [s["owned_id"] for s in chosen["starters"]]
+        opened = self.request("GET", "/api/runs/current", token=token)
+        assert opened["run_id"] == rid and opened["status"] == "active", opened
         self.sql("monsters", f"UPDATE owned_monsters SET level=30, xp=0 WHERE player_id='{pid}' AND run_id='{rid}';")
-        self.sql("encounters", f"UPDATE runs SET wins_in_stage=2 WHERE run_id='{rid}';")
+        updated = json.loads(self.sql(
+            "encounters",
+            f"WITH u AS (UPDATE runs SET wins_in_stage=2 WHERE run_id='{rid}' RETURNING run_id) "
+            f"SELECT COALESCE(jsonb_agg(run_id), '[]'::jsonb) FROM u;"
+        ))
+        assert updated == [rid], f"Expected 1 updated run row for {rid}, got {updated!r}"
         valid = self.request("POST", "/api/teams/validate", {"members": owned}, token)
         assert valid["valid"], valid
         team = self.request("POST", "/api/teams", {"name": "4xx test", "members": owned}, token, expected=201)

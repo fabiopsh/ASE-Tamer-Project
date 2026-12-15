@@ -722,7 +722,7 @@ Access tokens expire after \textbf{300 seconds}. Player sessions rotate opaque r
 \vspace{0.3em}
 
 \textbf{Preventing Cross-Player Modification (Anti-IDOR).}
-Every public endpoint derives the acting player's UUID strictly from the verified JWT \code{sub} claim (\code{CurrentPlayer.id()}); no client-supplied \code{player\_id} is accepted on public routes. All reads and mutations in \code{players}, \code{monsters}, \code{teams}, \code{encounters}, and \code{history} scope queries by \code{(resource\_id, player\_id)}, returning \code{404 NOT\_FOUND} on ownership mismatch (or \code{400 NOT\_OWNED} when referencing a foreign monster in a team; verified by 8 dedicated IDOR checks in \code{scripts/security-check.sh}).
+Every public endpoint derives the acting player's UUID strictly from the verified JWT \code{sub} claim (\code{CurrentPlayer.id()}); no client-supplied \code{player\_id} is accepted on public routes. All reads and mutations in \code{players}, \code{monsters}, \code{teams}, \code{encounters}, and \code{history} scope queries by \code{(resource\_id, player\_id)}, returning \code{404 NOT\_FOUND} on ownership mismatch (or \code{400 TEAM\_INVALID} with \code{NOT\_OWNED} in \code{details} when referencing a foreign monster in a team; verified by 8 dedicated IDOR checks in \code{scripts/security-check.sh}).
 
 % =====================================================================
 \section{Security --- Analyses}
